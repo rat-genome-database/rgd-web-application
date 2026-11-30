@@ -65,6 +65,10 @@
     .fb-bulk-title { font-weight: bold; margin-bottom: 8px; }
     .fb-bulk label { margin-right: 8px; font-weight: normal; }
     .fb-bulk select { margin-right: 15px; }
+    .fb-bulk #bulkCurator { margin-right: 10px; }
+    .fb-add-curator { border-top: 1px solid #ccc; padding-top: 10px; margin-top: 10px; }
+    .fb-add-curator label { margin-right: 15px; }
+    .fb-add-curator-error { color: #b94a48; margin-top: 5px; }
 </style>
 
 <div class="rgd-panel rgd-panel-default">
@@ -94,7 +98,8 @@
 <% } %>
 
     <%-- one answer for all messages selected with the checkboxes of the table (the checkboxes belong to this form) --%>
-    <form id="bulkForm" method="post" action="home.html" class="fb-bulk">
+    <div class="fb-bulk">
+    <form id="bulkForm" method="post" action="home.html">
         <div class="fb-bulk-title">Answer the selected messages (<span id="fbSelectedCount">0</span> selected)</div>
         <input type="hidden" name="act" value="bulkAnswer"/>
         <% if( token != null ) { %><input type="hidden" name="token" value="<%=StringEscapeUtils.escapeHtml4(token)%>"/><% } %>
@@ -113,6 +118,7 @@
     }
 %>
         </select>
+        <button type="button" id="showAddCurator" class="btn btn-info btn-sm" style="margin-right:15px;">Add New Curator</button>
 
         <%-- a canned response is saved and emailed to the senders; "hidden" is only saved, so the messages count as answered --%>
         <label for="bulkResponse">Response</label>
@@ -130,7 +136,20 @@
         </select>
 
         <button type="submit" class="btn btn-info btn-md">Apply to Selected Messages</button>
+        <div id="curatorStatus" style="margin-top:8px;"></div>
     </form>
+
+    <%-- shown by the Add New Curator button; saved by the reply page (act=addCurator) without reloading this page,
+         so the selected messages stay selected. It is outside of bulkForm because forms cannot be nested. --%>
+    <form id="addCuratorForm" class="fb-add-curator" style="display:none;">
+        <label>First name <input type="text" name="firstName" maxlength="<%=FeedbackMessageReplyController.MAX_FIRST_NAME%>" required/></label>
+        <label>Last name <input type="text" name="lastName" maxlength="<%=FeedbackMessageReplyController.MAX_LAST_NAME%>" required/></label>
+        <label>Email <input type="email" name="email" size="30" maxlength="<%=FeedbackMessageReplyController.MAX_EMAIL%>" required/></label>
+        <button type="submit" class="btn btn-info btn-sm">Save Curator</button>
+        <button type="button" id="cancelAddCurator" class="btn btn-default btn-sm">Cancel</button>
+        <div id="addCuratorError" class="fb-add-curator-error"></div>
+    </form>
+    </div>
 
     <table id="feedbackQuestions" class="tablesorter">
         <thead><tr>
@@ -202,6 +221,50 @@
             selectedCount();
         });
         selectedCount();
+
+        // Add New Curator: the form under the dropdowns; the new curator goes into the dropdown and is selected
+        var curatorForm = $('#addCuratorForm');
+        $('#showAddCurator').click(function() {
+            curatorForm.show();
+            curatorForm.find('input[name=firstName]').focus();
+        });
+        $('#cancelAddCurator').click(function() {
+            curatorForm.hide();
+            curatorForm[0].reset();
+            $('#addCuratorError').text('');
+        });
+        curatorForm.submit(function(event) {
+            event.preventDefault();
+            $('#addCuratorError').text('');
+
+            var data = {
+                act: 'addCurator',
+                firstName: curatorForm.find('input[name=firstName]').val(),
+                lastName: curatorForm.find('input[name=lastName]').val(),
+                email: curatorForm.find('input[name=email]').val()
+            };
+            var token = new URLSearchParams(window.location.search).get('token');
+            if( token ) {
+                data.token = token;
+            }
+
+            $.post('messageReply.html', data, null, 'json').done(function(result) {
+                if( result.error ) {
+                    $('#addCuratorError').text(result.error);
+                    return;
+                }
+                var select = $('#bulkCurator');
+                if( select.find('option[value="' + result.personId + '"]').length === 0 ) {
+                    select.append($('<option>').val(result.personId).text(result.label));
+                }
+                select.val(String(result.personId));
+                $('#curatorStatus').text(result.message);
+                curatorForm.hide();
+                curatorForm[0].reset();
+            }).fail(function() {
+                $('#addCuratorError').text('The curator could not be added. Please sign in again or try later.');
+            });
+        });
 
         $('#bulkForm').submit(function() {
             var count = selectedCount();
