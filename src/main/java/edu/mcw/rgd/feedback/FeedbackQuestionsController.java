@@ -1,5 +1,6 @@
 package edu.mcw.rgd.feedback;
 
+import edu.mcw.rgd.dao.impl.RgdFbCurationDAO;
 import edu.mcw.rgd.dao.impl.RgdFbDAO;
 import edu.mcw.rgd.datamodel.FBPerson;
 import edu.mcw.rgd.datamodel.FBQuestion;
@@ -44,7 +45,7 @@ public class FeedbackQuestionsController implements Controller {
 
         ArrayList<String> error = new ArrayList<>();
         ArrayList<String> status = new ArrayList<>();
-        RgdFbDAO dao = new RgdFbDAO();
+        RgdFbDAO dao = new RgdFbCurationDAO(); // the curation tool works on data source rgd_fb_prod
 
         List<FBPerson> curators = dao.getCurators(); // people with IS_CURATOR='Y', for the curator dropdown
 
