@@ -79,6 +79,13 @@
     </table>
     <div class="fb-original"><%=StringEscapeUtils.escapeHtml4(Utils.NVL(question.getMessage(), ""))%></div>
 
+    <%-- Hide: saves the answer "hidden" without an email, so the message leaves the not answered list.
+         It belongs to replyForm below. Only the curator is needed for it: formnovalidate lets it through without a reply. --%>
+    <div style="margin-bottom:20px;">
+        <button type="submit" form="replyForm" name="mode" value="hide" formnovalidate class="btn btn-danger btn-md">Hide</button>
+        <span style="margin-left:10px;">Saves the answer "hidden" for the curator selected below, without sending an email.</span>
+    </div>
+
     <h4>Answers (<%=answers.size()%>)</h4>
 <%
         if( answers.isEmpty() ) {
@@ -202,19 +209,13 @@
 <%
         }
 %>
-        <%-- Hide: saves the answer "hidden" without an email, so the message leaves the not answered list.
-             Only the curator is needed for it: formnovalidate lets it through without a reply. --%>
-        <div style="margin-top:10px;">
-            <button type="submit" name="mode" value="hide" formnovalidate class="btn btn-default btn-md">Hide</button>
-            <span style="margin-left:10px;">Saves the answer "hidden" for the selected curator without sending an email.</span>
-        </div>
     </form>
 
     <script>
         $(function() {
             // the button that was clicked decides what is confirmed: Send emails the reply, Hide does not
             var replyMode = '';
-            $('#replyForm button[type=submit]').click(function() {
+            $('#replyForm button[type=submit], button[form=replyForm]').click(function() {
                 replyMode = this.value;
             });
             $('#replyForm').submit(function() {
