@@ -178,8 +178,7 @@
     </script>
     <textarea id="reply" name="reply" rows="12" form="replyForm" maxlength="<%=FeedbackMessageReplyController.MAX_ANSWER%>" required><%=StringEscapeUtils.escapeHtml4(replyText)%></textarea>
 
-    <form id="replyForm" method="post" action="messageReply.html" style="margin-top:10px;"
-          onsubmit="return confirm('Save this reply and email it to <%=StringEscapeUtils.escapeHtml4(StringEscapeUtils.escapeEcmaScript(email))%>?');">
+    <form id="replyForm" method="post" action="messageReply.html" style="margin-top:10px;">
         <input type="hidden" name="act" value="sendReply"/>
         <input type="hidden" name="messageId" value="<%=question.getMessageId()%>"/>
 <%
@@ -203,8 +202,33 @@
 <%
         }
 %>
+        <%-- Hide: saves the answer "hidden" without an email, so the message leaves the not answered list.
+             Only the curator is needed for it: formnovalidate lets it through without a reply. --%>
+        <div style="margin-top:10px;">
+            <button type="submit" name="mode" value="hide" formnovalidate class="btn btn-default btn-md">Hide</button>
+            <span style="margin-left:10px;">Saves the answer "hidden" for the selected curator without sending an email.</span>
+        </div>
     </form>
 
+    <script>
+        $(function() {
+            // the button that was clicked decides what is confirmed: Send emails the reply, Hide does not
+            var replyMode = '';
+            $('#replyForm button[type=submit]').click(function() {
+                replyMode = this.value;
+            });
+            $('#replyForm').submit(function() {
+                if( replyMode === 'hide' ) {
+                    if( $('#curator').val() === '' ) {
+                        alert('Please select the curator who is hiding the message.');
+                        return false;
+                    }
+                    return confirm('Save the answer "hidden" for this message without sending an email?');
+                }
+                return confirm('Save this reply and email it to <%=StringEscapeUtils.escapeEcmaScript(email)%>?');
+            });
+        });
+    </script>
     <script>
         $(function() {
             var form = $('#addCuratorForm');

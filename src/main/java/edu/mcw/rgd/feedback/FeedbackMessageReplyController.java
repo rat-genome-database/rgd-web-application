@@ -24,7 +24,8 @@ import java.util.regex.Pattern;
  * Reply page of the feedback curation tool: shows one message from FB_QUESTION (parameter messageId),
  * a dropdown of curators and a text area for the reply.
  * <p>
- * act=sendReply (POST with curatorId and reply) saves the reply in FB_ANSWER and emails it to the sender of the message.
+ * act=sendReply (POST with curatorId and reply) saves the reply in FB_ANSWER and emails it to the sender of the message;
+ * with mode=hide it saves the answer "hidden" instead and sends no email.
  * <p>
  * act=addCurator (POST with firstName, lastName, email) adds a curator to FB_PERSON and answers with JSON:
  * {personId, label, message} when the curator is in the list now, or {error} when nothing was added.
@@ -82,10 +83,12 @@ public class FeedbackMessageReplyController implements Controller {
         List<FBPerson> curators = dao.getCurators(); // people with IS_CURATOR='Y', for the curator dropdown
 
         if( question != null && "sendReply".equals(request.getParameter("act")) && "POST".equalsIgnoreCase(request.getMethod()) ) {
-            if( sendReply(dao, question, curators, request, error) ) {
+            // the Hide button (mode=hide) saves the answer "hidden" without sending an email; Send saves and emails the reply
+            boolean hide = "hide".equals(request.getParameter("mode"));
+            if( hide ? hideMessage(dao, question, curators, request, error) : sendReply(dao, question, curators, request, error) ) {
                 // back to the list of messages, which confirms the reply;
                 // being a redirect, a browser refresh cannot send the reply a second time
-                StringBuilder url = new StringBuilder("home.html?replied=" + question.getMessageId());
+                StringBuilder url = new StringBuilder("home.html?" + (hide ? "hidden=" : "replied=") + question.getMessageId());
                 for( String param: new String[]{"token", "startDate", "endDate", "unanswered"} ) {
                     String value = request.getParameter(param);
                     if( value != null && !value.isEmpty() ) {
@@ -146,6 +149,26 @@ public class FeedbackMessageReplyController implements Controller {
         return saveAnswer(dao, question, curator, reply, true, errors);
     }
 
+    /**
+     * Hides the message from the not answered messages: saves the answer "hidden" in FB_ANSWER; no email is sent.
+     * @return true if the answer was saved; otherwise the reasons are added to errors
+     */
+    private boolean hideMessage(RgdFbDAO dao, FBQuestion question, List<FBPerson> curators, HttpServletRequest request, List<String> errors) {
+
+        FBPerson curator = null;
+        String curatorId = Utils.defaultString(request.getParameter("curatorId")).trim();
+        for( FBPerson c: curators ) {
+            if( String.valueOf(c.getPersonId()).equals(curatorId) ) {
+                curator = c;
+            }
+        }
+        if( curator == null ) {
+            errors.add("Please select the curator who is hiding the message.");
+            return false;
+        }
+        return saveAnswer(dao, question, curator, FeedbackQuestionsController.HIDDEN, false, errors);
+    }
+
     /** @return true if the text looks like an email address */
     public static boolean isValidEmail(String email) {
         return email != null && email.matches(EMAIL_PATTERN);
@@ -173,7 +196,7 @@ public class FeedbackMessageReplyController implements Controller {
 
         String email = getReplyEmail(question);
         try {
-            String subject = "Re: " + Utils.defaultString(question.getSubject()) + " (RGD message ID " + question.getMessageId() + ")";
+            String subject = "Response from the Rat Genome Database";
             String body = reply + "\n" +
                     "\n" +
                     "-----------------------------------------------------------------\n" +

@@ -124,6 +124,14 @@ public class FeedbackQuestionsController implements Controller {
                         + FeedbackMessageReplyController.getReplyEmail(question) + ".");
             }
         }
+        // ... or after a message was hidden there
+        String hidden = request.getParameter("hidden");
+        if( hidden != null && hidden.matches("\\d{1,9}") ) {
+            FBQuestion question = dao.getQuestion(Integer.parseInt(hidden));
+            if( question != null && question.getAnswerCount() > 0 ) {
+                status.add("Message " + question.getMessageId() + " was hidden: the answer \"" + HIDDEN + "\" was saved without sending an email.");
+            }
+        }
         request.setAttribute("status", status);
         return new ModelAndView("/WEB-INF/jsp/curation/feedback/home.jsp");
     }

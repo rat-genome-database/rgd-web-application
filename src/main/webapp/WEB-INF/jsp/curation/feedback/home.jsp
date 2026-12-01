@@ -61,8 +61,10 @@
     .fb-filter label { margin-right: 15px; font-weight: normal; }
     .fb-filter-changed { margin-left: 10px; font-weight: bold; color: #a65f00; }
     /* answering the messages selected with the checkboxes */
-    .fb-bulk { border: 1px solid #ccc; border-radius: 4px; background-color: #f8f8f8; padding: 10px 15px; margin-bottom: 15px; max-width: 1000px; }
-    .fb-bulk-title { font-weight: bold; margin-bottom: 8px; }
+    .fb-bulk { border: 2px solid #2865a3; border-left-width: 8px; border-radius: 4px; background-color: #eaf2fb; padding: 12px 15px; margin-bottom: 15px; max-width: 1000px; }
+    .fb-bulk-title { font-size: 18px; font-weight: bold; color: #2865a3; margin-bottom: 4px; }
+    .fb-bulk-count { font-size: 13px; font-weight: bold; color: #fff; background-color: #2865a3; border-radius: 10px; padding: 2px 10px; margin-left: 10px; vertical-align: middle; }
+    .fb-bulk-help { margin-bottom: 10px; }
     .fb-bulk label { margin-right: 8px; font-weight: normal; }
     .fb-bulk select { margin-right: 15px; }
     .fb-bulk #bulkCurator { margin-right: 10px; }
@@ -100,7 +102,10 @@
     <%-- one answer for all messages selected with the checkboxes of the table (the checkboxes belong to this form) --%>
     <div class="fb-bulk">
     <form id="bulkForm" method="post" action="home.html">
-        <div class="fb-bulk-title">Answer the selected messages (<span id="fbSelectedCount">0</span> selected)</div>
+        <div class="fb-bulk-title">Reply to or hide multiple messages at once
+            <span class="fb-bulk-count"><span id="fbSelectedCount">0</span> selected</span></div>
+        <div class="fb-bulk-help">Tick the checkboxes of the messages in the list below, choose a curator and a response,
+            then click Apply to Selected Messages. Every selected message gets the same response.</div>
         <input type="hidden" name="act" value="bulkAnswer"/>
         <% if( token != null ) { %><input type="hidden" name="token" value="<%=StringEscapeUtils.escapeHtml4(token)%>"/><% } %>
         <input type="hidden" name="startDate" value="<%=startDate%>"/>
