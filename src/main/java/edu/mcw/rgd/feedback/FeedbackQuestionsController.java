@@ -23,7 +23,8 @@ import java.util.Set;
 /**
  * Start page of the feedback curation tool: lists the messages in FB_QUESTION (RGD_FB) submitted in a date range.
  * Parameters startDate and endDate (yyyy-MM-dd) are both inclusive; without them
- * everything from the month of the oldest message through today is shown.
+ * the messages from one month ago through today are shown.
+ * The start date cannot be earlier than the first day of the month of the oldest message.
  * Only the messages that have not been answered are shown, unless parameter unanswered=0 asks for all of them.
  * <p>
  * act=bulkAnswer (POST with messageIds, curatorId and response) answers all selected messages together:
@@ -87,14 +88,22 @@ public class FeedbackQuestionsController implements Controller {
         }
         LocalDate startDate = parseDate(request.getParameter("startDate"), "Start date", error);
         if( startDate == null ) {
-            // by default all messages are shown: start with the first day of the month of the oldest message
-            String oldest = dao.getOldestQuestionDate();
-            startDate = oldest == null ? endDate.minusYears(1) : LocalDate.parse(oldest).withDayOfMonth(1);
+            // by default the messages of the last month are shown
+            startDate = LocalDate.now().minusMonths(1);
         }
         if( startDate.isAfter(endDate) ) {
             LocalDate tmp = startDate;
             startDate = endDate;
             endDate = tmp;
+        }
+        // the start date cannot be earlier than the first day of the month of the oldest message
+        String oldest = dao.getOldestQuestionDate();
+        if( oldest != null ) {
+            LocalDate minStartDate = LocalDate.parse(oldest).withDayOfMonth(1);
+            if( startDate.isBefore(minStartDate) ) {
+                startDate = minStartDate;
+            }
+            request.setAttribute("minStartDate", minStartDate.toString());
         }
 
         // the end date is inclusive: messages up to the end of that day are shown

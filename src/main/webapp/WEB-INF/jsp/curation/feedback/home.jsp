@@ -16,6 +16,7 @@
     List<FBQuestion> questions = (List<FBQuestion>) request.getAttribute("questions");
     String startDate = (String) request.getAttribute("startDate");
     String endDate = (String) request.getAttribute("endDate");
+    String minStartDate = (String) request.getAttribute("minStartDate"); // first day of the month of the oldest message
     String token = request.getParameter("token");
     SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm");
     // the reply page gets the token and the dates, so its link back returns to this same list
@@ -82,8 +83,9 @@
     <form method="get" action="home.html" class="fb-filter" id="fbFilter">
         <div class="fb-filter-title">Messages to show</div>
         <% if( token != null ) { %><input type="hidden" name="token" value="<%=StringEscapeUtils.escapeHtml4(token)%>"/><% } %>
-        <label>Start date <input type="date" name="startDate" value="<%=startDate%>" required/></label>
-        <label>End date <input type="date" name="endDate" value="<%=endDate%>" required/></label>
+        <%-- the dates cannot go further back than the month of the oldest message --%>
+        <label>Start date <input type="date" name="startDate" value="<%=startDate%>" <%=minStartDate == null ? "" : "min=\"" + minStartDate + "\""%> required/></label>
+        <label>End date <input type="date" name="endDate" value="<%=endDate%>" <%=minStartDate == null ? "" : "min=\"" + minStartDate + "\""%> required/></label>
         <label><input type="radio" name="unanswered" value="1" <%=unansweredOnly ? "checked" : ""%>/> Not answered</label>
         <label><input type="radio" name="unanswered" value="0" <%=unansweredOnly ? "" : "checked"%>/> Show all</label>
         <button type="submit" class="btn btn-info btn-md">Show Messages</button>
