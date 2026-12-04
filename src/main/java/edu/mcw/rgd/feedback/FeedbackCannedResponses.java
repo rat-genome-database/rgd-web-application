@@ -62,6 +62,45 @@ public class FeedbackCannedResponses {
                 "https://download.rgd.mcw.edu/data_release/Hi-res_Rat_Calendars/\n" +
                 "\n" +
                 "Thank you again for your interest in RGD!");
+
+        add("Wanting to purchase rats",
+                "Thank you for your request and for your interest in RGD.  RGD is a resource for rat data but not for the rats themselves. " +
+                "We are not able to provide pricing or information about how to purchase rat strains. " +
+                "Our strain pages provide the most up-to-date information we have on the availability of specific rat strains and, " +
+                "where available, provide links to organizations that can give you the information you are looking for.");
+
+        add("Wanting us to link to their patient-centered information site",
+                "Thank you for your suggestion.  However, RGD is a research-oriented website.  " +
+                "We do not present data, tools or other information geared toward patients or their families.  " +
+                "The information you offer, while valuable, is outside the scope of our mission.  " +
+                "Please remove this email address and any other RGD-associated email addresses you might have from your mailing list.");
+
+        add("Looking for medical advice for self",
+                "Thank you for your question and for your interest in the Rat Genome Database.  " +
+                "We are sorry to hear about the problems you are experiencing but we at RGD are not qualified to make any kind of diagnosis " +
+                "of your condition or to give you any medical advice.  We are not medical doctors, and we do not work in the field of clinical medicine.  " +
+                "RGD is a database and website that integrates, stores and disseminates data from research in the areas of rat, mouse and human " +
+                "genetics, genomics, diseases, phenotypes and pathways.  Our data and our tools are free for you (and your doctors) to use " +
+                "but we cannot advise you on any medical condition.\n" +
+                "\n" +
+                "We think it is important that you consult with medical professionals in your area who would be able to review the results " +
+                "of all the tests that have been done and make recommendations based on those specific results.  " +
+                "If you have concerns that have not been addressed, you should bring these up with your current doctor(s) and geneticist(s), " +
+                "and/or seek a second opinion from an expert in your particular condition.  We hope you are able to find the answers you are looking for.");
+
+        // the curator may want to change "family member" to the specific relationship: that can be done on the reply page
+        add("Looking for medical advice for a family member (consider changing \"family member\" to the specific relationship)",
+                "Thank you for your question and for your interest in the Rat Genome Database.  " +
+                "We are sorry to hear about the problems your family member is experiencing but we at RGD are not qualified to make any kind of diagnosis " +
+                "of their condition or to give you any medical advice.  We are not medical doctors, and we do not work in the field of clinical medicine.  " +
+                "RGD is a database and website that integrates, stores and disseminates data from research in the areas of rat, mouse and human " +
+                "genetics, genomics, diseases, phenotypes and pathways.  Our data and our tools are free for you (and your family member's doctors) to use " +
+                "but we cannot advise you on any medical condition.\n" +
+                "\n" +
+                "We think it is important that you consult with medical professionals in your area who would be able to review the results " +
+                "of all the tests that have been done and make recommendations based on those specific results.  " +
+                "If you have concerns that have not been addressed, you should bring these up with your family member's current doctor(s) and geneticist(s), " +
+                "and/or seek a second opinion from an expert in that particular condition.  We hope you are able to find the answers you are looking for.");
     }
 
     private static void add(String title, String text) {
