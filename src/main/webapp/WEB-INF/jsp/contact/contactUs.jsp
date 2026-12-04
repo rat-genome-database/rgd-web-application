@@ -196,11 +196,6 @@
     <h1>Contact Us</h1>
     <p class="contact-intro">Your comments are very important to RGD. Please fill out the form below (preferred) or write to us, and we will reply as soon as possible.</p>
 
-    <div class="contact-notice">
-        <strong>Notice:</strong> The printed RGD 2026 Calendars are out of stock and no more will be printed.
-        The calendar is available for download <a href="https://download.rgd.mcw.edu/data_release/Hi-res_Rat_Calendars/" target="_blank">here</a>.
-    </div>
-
     <div id="submitMsg"></div>
 
     <div class="contact-layout">
