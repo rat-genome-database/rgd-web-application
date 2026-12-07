@@ -59,6 +59,14 @@
         String email = FeedbackMessageReplyController.getReplyEmail(question);
         String institute = Utils.NVL(question.getInstitute(), "");
         String selectedCuratorId = Utils.NVL((String) request.getAttribute("selectedCuratorId"), "");
+        // the curator who is signed in (GitHub email) is selected; if not on file as a curator, the Add New Curator form is filled in
+        if( selectedCuratorId.isEmpty() ) {
+            selectedCuratorId = Utils.NVL((String) request.getAttribute("githubCuratorId"), "");
+        }
+        String githubEmail = Utils.NVL((String) request.getAttribute("githubEmail"), "");
+        String githubFirstName = Utils.NVL((String) request.getAttribute("githubFirstName"), "");
+        String githubLastName = Utils.NVL((String) request.getAttribute("githubLastName"), "");
+        boolean offerNewCurator = selectedCuratorId.isEmpty() && !githubEmail.isEmpty();
         String replyText = Utils.NVL((String) request.getAttribute("replyText"), "");
 
         String from = name;
@@ -127,10 +135,11 @@
     <span id="curatorStatus" style="margin-left:10px;"></span>
 
     <%-- shown by the Add New Curator button; saved without reloading the page, so a reply typed below is kept --%>
-    <form id="addCuratorForm" class="fb-add-curator" style="display:none;">
-        <label>First name <input type="text" name="firstName" maxlength="<%=FeedbackMessageReplyController.MAX_FIRST_NAME%>" required/></label>
-        <label>Last name <input type="text" name="lastName" maxlength="<%=FeedbackMessageReplyController.MAX_LAST_NAME%>" required/></label>
-        <label>Email <input type="email" name="email" size="30" maxlength="<%=FeedbackMessageReplyController.MAX_EMAIL%>" required/></label>
+    <form id="addCuratorForm" class="fb-add-curator" style="<%=offerNewCurator ? "" : "display:none;"%>">
+        <% if( offerNewCurator ) { %><div id="githubCuratorNote" style="margin-bottom:8px;">Your email, <b><%=StringEscapeUtils.escapeHtml4(githubEmail)%></b>, is not on file as a curator yet. Check the name and click Save Curator to add yourself.</div><% } %>
+        <label>First name <input type="text" name="firstName" value="<%=StringEscapeUtils.escapeHtml4(githubFirstName)%>" maxlength="<%=FeedbackMessageReplyController.MAX_FIRST_NAME%>" required/></label>
+        <label>Last name <input type="text" name="lastName" value="<%=StringEscapeUtils.escapeHtml4(githubLastName)%>" maxlength="<%=FeedbackMessageReplyController.MAX_LAST_NAME%>" required/></label>
+        <label>Email <input type="email" name="email" value="<%=StringEscapeUtils.escapeHtml4(githubEmail)%>" size="30" maxlength="<%=FeedbackMessageReplyController.MAX_EMAIL%>" required/></label>
         <button type="submit" class="btn btn-info btn-sm">Save Curator</button>
         <button type="button" id="cancelAddCurator" class="btn btn-default btn-sm">Cancel</button>
         <div id="addCuratorError" class="fb-add-curator-error"></div>
@@ -272,6 +281,9 @@
                     }
                     select.val(String(result.personId));
                     $('#curatorStatus').text(result.message);
+                    // the form was offered with the signed-in curator filled in: that is done now, the form is empty next time
+                    $('#githubCuratorNote').remove();
+                    form.find('input').removeAttr('value');
                     form.hide();
                     form[0].reset();
                 }).fail(function() {

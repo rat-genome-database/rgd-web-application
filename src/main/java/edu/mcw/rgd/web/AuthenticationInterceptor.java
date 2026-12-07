@@ -33,8 +33,8 @@ public class AuthenticationInterceptor implements HandlerInterceptor {
                           ", URL=" + request.getRequestURL() +
                           ", ServletPath=" + request.getServletPath());
 
-        // no access checking on DEV -- everything is allowed on DEV
-        if( RgdContext.isDev() ) {
+        // no access checking on DEV -- everything is allowed on DEV, except for the tools that are always checked
+        if( RgdContext.isDev() && !isCheckedOnDev() ) {
             System.out.println("AuthenticationInterceptor: isDev=true, skipping auth");
             return true;
         }
@@ -67,6 +67,14 @@ public class AuthenticationInterceptor implements HandlerInterceptor {
            response.sendRedirect(RgdContext.getGithubOauthRedirectUrl());
             return false;
         }
+    }
+
+    /**
+     * @return true if the sign-in is required on DEV too; false (the default) lets everybody in on DEV.
+     * Overridden by the interceptors of tools that must never be open, like the user messages tool.
+     */
+    protected boolean isCheckedOnDev() {
+        return false;
     }
 
     @Override

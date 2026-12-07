@@ -107,6 +107,8 @@ public class FeedbackMessageReplyController implements Controller {
         // the answers already given to the message are shown under it
         request.setAttribute("answers", question == null ? new ArrayList<FBAnswer>() : dao.getAnswers(question.getMessageId()));
         request.setAttribute("curators", curators);
+        // the curator who is signed in is selected in the Curator dropdown, or offered to be added as a new curator
+        FeedbackGithubUser.suggestCurator(request, curators);
         request.setAttribute("error", error);
         request.setAttribute("status", status);
         return new ModelAndView("/WEB-INF/jsp/curation/feedback/messageReply.jsp");

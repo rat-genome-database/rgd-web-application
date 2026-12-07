@@ -20,14 +20,25 @@
     String token = request.getParameter("token");
     SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm");
     // the reply page gets the token and the dates, so its link back returns to this same list
-    boolean unansweredOnly = Boolean.TRUE.equals(request.getAttribute("unansweredOnly"));
+    // which messages are listed (parameter unanswered): 1 = not answered, 2 = answered, 0 = all
+    String answerFilter = (String) request.getAttribute("answerFilter");
+    boolean unansweredOnly = "1".equals(answerFilter);
+    boolean answeredOnly = "2".equals(answerFilter);
     String replyParams = "&amp;startDate=" + startDate + "&amp;endDate=" + endDate
-            + "&amp;unanswered=" + (unansweredOnly ? "1" : "0")
+            + "&amp;unanswered=" + answerFilter
             + (token != null ? "&amp;token=" + java.net.URLEncoder.encode(token, "UTF-8") : "");
 
     // answering the selected messages together: curators, and what was entered if the answer could not be saved
     List<FBPerson> curators = (List<FBPerson>) request.getAttribute("curators");
     String bulkCuratorId = edu.mcw.rgd.process.Utils.NVL((String) request.getAttribute("bulkCuratorId"), "");
+    // the curator who is signed in (GitHub email) is selected; if not on file as a curator, the Add New Curator form is filled in
+    if( bulkCuratorId.isEmpty() ) {
+        bulkCuratorId = edu.mcw.rgd.process.Utils.NVL((String) request.getAttribute("githubCuratorId"), "");
+    }
+    String githubEmail = edu.mcw.rgd.process.Utils.NVL((String) request.getAttribute("githubEmail"), "");
+    String githubFirstName = edu.mcw.rgd.process.Utils.NVL((String) request.getAttribute("githubFirstName"), "");
+    String githubLastName = edu.mcw.rgd.process.Utils.NVL((String) request.getAttribute("githubLastName"), "");
+    boolean offerNewCurator = bulkCuratorId.isEmpty() && !githubEmail.isEmpty();
     String bulkResponse = edu.mcw.rgd.process.Utils.NVL((String) request.getAttribute("bulkResponse"), "");
     Set<Integer> bulkMessageIds = (Set<Integer>) request.getAttribute("bulkMessageIds");
     if( bulkMessageIds == null ) {
@@ -87,7 +98,8 @@
         <label>Start date <input type="date" name="startDate" value="<%=startDate%>" <%=minStartDate == null ? "" : "min=\"" + minStartDate + "\""%> required/></label>
         <label>End date <input type="date" name="endDate" value="<%=endDate%>" <%=minStartDate == null ? "" : "min=\"" + minStartDate + "\""%> required/></label>
         <label><input type="radio" name="unanswered" value="1" <%=unansweredOnly ? "checked" : ""%>/> Not answered</label>
-        <label><input type="radio" name="unanswered" value="0" <%=unansweredOnly ? "" : "checked"%>/> Show all</label>
+        <label><input type="radio" name="unanswered" value="2" <%=answeredOnly ? "checked" : ""%>/> Answered</label>
+        <label><input type="radio" name="unanswered" value="0" <%="0".equals(answerFilter) ? "checked" : ""%>/> Show all</label>
         <button type="submit" class="btn btn-info btn-md">Show Messages</button>
         <%-- appears when a date or the filter is changed: the list below is not updated until the button is clicked --%>
         <span id="fbFilterChanged" class="fb-filter-changed" style="display:none;">Click Show Messages to update the list.</span>
@@ -96,6 +108,8 @@
 
 <% if( unansweredOnly ) { %>
     <p><b><%=questions.size()%></b> messages submitted from <%=startDate%> through <%=endDate%> have not been answered.</p>
+<% } else if( answeredOnly ) { %>
+    <p><b><%=questions.size()%></b> messages submitted from <%=startDate%> through <%=endDate%> have been answered.</p>
 <% } else { %>
     <p><b><%=questions.size()%></b> messages submitted from <%=startDate%> through <%=endDate%>;
         <b><%=unanswered%></b> not answered.</p>
@@ -112,7 +126,7 @@
         <% if( token != null ) { %><input type="hidden" name="token" value="<%=StringEscapeUtils.escapeHtml4(token)%>"/><% } %>
         <input type="hidden" name="startDate" value="<%=startDate%>"/>
         <input type="hidden" name="endDate" value="<%=endDate%>"/>
-        <input type="hidden" name="unanswered" value="<%=unansweredOnly ? "1" : "0"%>"/>
+        <input type="hidden" name="unanswered" value="<%=answerFilter%>"/>
 
         <label for="bulkCurator">Curator</label>
         <select id="bulkCurator" name="curatorId" required>
@@ -148,10 +162,11 @@
 
     <%-- shown by the Add New Curator button; saved by the reply page (act=addCurator) without reloading this page,
          so the selected messages stay selected. It is outside of bulkForm because forms cannot be nested. --%>
-    <form id="addCuratorForm" class="fb-add-curator" style="display:none;">
-        <label>First name <input type="text" name="firstName" maxlength="<%=FeedbackMessageReplyController.MAX_FIRST_NAME%>" required/></label>
-        <label>Last name <input type="text" name="lastName" maxlength="<%=FeedbackMessageReplyController.MAX_LAST_NAME%>" required/></label>
-        <label>Email <input type="email" name="email" size="30" maxlength="<%=FeedbackMessageReplyController.MAX_EMAIL%>" required/></label>
+    <form id="addCuratorForm" class="fb-add-curator" style="<%=offerNewCurator ? "" : "display:none;"%>">
+        <% if( offerNewCurator ) { %><div id="githubCuratorNote" style="margin-bottom:8px;">Your email, <b><%=StringEscapeUtils.escapeHtml4(githubEmail)%></b>, is not on file as a curator yet. Check the name and click Save Curator to add yourself.</div><% } %>
+        <label>First name <input type="text" name="firstName" value="<%=StringEscapeUtils.escapeHtml4(githubFirstName)%>" maxlength="<%=FeedbackMessageReplyController.MAX_FIRST_NAME%>" required/></label>
+        <label>Last name <input type="text" name="lastName" value="<%=StringEscapeUtils.escapeHtml4(githubLastName)%>" maxlength="<%=FeedbackMessageReplyController.MAX_LAST_NAME%>" required/></label>
+        <label>Email <input type="email" name="email" value="<%=StringEscapeUtils.escapeHtml4(githubEmail)%>" size="30" maxlength="<%=FeedbackMessageReplyController.MAX_EMAIL%>" required/></label>
         <button type="submit" class="btn btn-info btn-sm">Save Curator</button>
         <button type="button" id="cancelAddCurator" class="btn btn-default btn-sm">Cancel</button>
         <div id="addCuratorError" class="fb-add-curator-error"></div>
@@ -266,6 +281,9 @@
                 }
                 select.val(String(result.personId));
                 $('#curatorStatus').text(result.message);
+                // the form was offered with the signed-in curator filled in: that is done now, the form is empty next time
+                $('#githubCuratorNote').remove();
+                curatorForm.find('input').removeAttr('value');
                 curatorForm.hide();
                 curatorForm[0].reset();
             }).fail(function() {

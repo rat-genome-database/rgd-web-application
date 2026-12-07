@@ -27,10 +27,14 @@
             <mvc:mapping path="/curation/phenominer/*" />
             <mvc:mapping path="/curation/pipeline/*" />
             <mvc:mapping path="/curation/gene_binning/*" />
-            <mvc:mapping path="/curation/feedback/*" />
 
             <mvc:mapping path="/curation/strainFileUpload*" />
             <beans:bean id="authInterceptor" class="edu.mcw.rgd.web.AuthenticationInterceptor"></beans:bean>
+        </mvc:interceptor>
+        <!-- user messages tool: the sign-in is required on every server, DEV included -->
+        <mvc:interceptor>
+            <mvc:mapping path="/curation/feedback/*" />
+            <beans:bean id="feedbackAuthInterceptor" class="edu.mcw.rgd.feedback.FeedbackAuthenticationInterceptor"></beans:bean>
         </mvc:interceptor>
     </mvc:interceptors>
 

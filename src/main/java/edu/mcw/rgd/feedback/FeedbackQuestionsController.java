@@ -25,7 +25,8 @@ import java.util.Set;
  * Parameters startDate and endDate (yyyy-MM-dd) are both inclusive; without them
  * the messages from one month ago through today are shown.
  * The start date cannot be earlier than the first day of the month of the oldest message.
- * Only the messages that have not been answered are shown, unless parameter unanswered=0 asks for all of them.
+ * Only the messages that have not been answered are shown, unless parameter unanswered asks for
+ * all of them (0) or for the answered ones (2).
  * <p>
  * act=bulkAnswer (POST with messageIds, curatorId and response) answers all selected messages together:
  * response=number of a canned response saves its text in FB_ANSWER and emails it to the sender of every message;
@@ -111,15 +112,21 @@ public class FeedbackQuestionsController implements Controller {
                 Timestamp.valueOf(startDate.atStartOfDay()),
                 Timestamp.valueOf(endDate.plusDays(1).atStartOfDay())));
 
-        // by default only the messages that have no answer yet are shown; unanswered=0 shows all
-        boolean unansweredOnly = !"0".equals(request.getParameter("unanswered"));
-        if( unansweredOnly ) {
+        // parameter unanswered: 0 shows all messages, 2 only the answered ones;
+        // anything else, and by default, only the messages that have no answer yet (1)
+        String answerFilter = request.getParameter("unanswered");
+        if( "2".equals(answerFilter) ) {
+            questions.removeIf(q -> q.getAnswerCount() == 0);
+        } else if( !"0".equals(answerFilter) ) {
+            answerFilter = "1";
             questions.removeIf(q -> q.getAnswerCount() > 0);
         }
 
-        request.setAttribute("unansweredOnly", unansweredOnly);
+        request.setAttribute("answerFilter", answerFilter);
         request.setAttribute("questions", questions);
         request.setAttribute("curators", curators);
+        // the curator who is signed in is selected in the Curator dropdown, or offered to be added as a new curator
+        FeedbackGithubUser.suggestCurator(request, curators);
         request.setAttribute("startDate", startDate.toString());
         request.setAttribute("endDate", endDate.toString());
         request.setAttribute("error", error);
