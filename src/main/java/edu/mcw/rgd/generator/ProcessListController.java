@@ -19,8 +19,15 @@ import jakarta.servlet.ServletOutputStream;
 import org.apache.commons.collections4.ListUtils;
 import org.apache.poi.hssf.usermodel.HSSFSheet;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
+import org.apache.poi.common.usermodel.HyperlinkType;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.Hyperlink;
+import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
+import edu.mcw.rgd.web.RgdContext;
+import java.net.URLEncoder;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.Controller;
 
@@ -150,6 +157,22 @@ public class ProcessListController implements Controller {
         return "";
     }
 
+    /**
+     * The OLGA wizard url that reruns this search: the wizard reads the same a, mapKey and oKey
+     * the download was posted with, and opens on the results when a is given.
+     */
+    String getSearchUrl(int oKey) {
+        String host = RgdContext.getHostname();
+        if (host == null || host.contains("localhost")) {
+            host = request.getScheme() + "://" + request.getServerName();
+        }
+        String a = request.getParameter("a") == null ? "" : request.getParameter("a");
+        return host + "/rgdweb/generator/wizard.html"
+                + "?a=" + URLEncoder.encode(a, StandardCharsets.UTF_8)
+                + "&mapKey=" + Utils.defaultString(request.getParameter("mapKey"))
+                + "&oKey=" + oKey;
+    }
+
     public void writeExcelFile(int oKey, HashMap allObjects, OLGAResult or) throws Exception {
 
         HttpRequestFacade req = new HttpRequestFacade(request);
@@ -218,6 +241,24 @@ public class ProcessListController implements Controller {
             }
             c.setCellValue(title);
         }
+
+        // a link back to this search, so the list can be reproduced or the search changed
+        String searchUrl = getSearchUrl(oKey);
+        row = sheet.createRow(rownum++);
+        Cell urlCell = row.createCell(0);
+        urlCell.setCellValue(searchUrl);
+        if (searchUrl.length() <= 2000) { // Excel ignores longer link addresses
+            Hyperlink link = workbook.getCreationHelper().createHyperlink(HyperlinkType.URL);
+            link.setAddress(searchUrl);
+            urlCell.setHyperlink(link);
+            CellStyle linkStyle = workbook.createCellStyle();
+            Font linkFont = workbook.createFont();
+            linkFont.setUnderline(Font.U_SINGLE);
+            linkFont.setColor(IndexedColors.BLUE.getIndex());
+            linkStyle.setFont(linkFont);
+            urlCell.setCellStyle(linkStyle);
+        }
+
         row = sheet.createRow(rownum++);
         Cell cell = row.createCell(cellnum++);
         cell.setCellValue("RGD ID");
