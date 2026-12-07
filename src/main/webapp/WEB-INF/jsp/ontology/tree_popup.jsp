@@ -39,10 +39,6 @@
     // url for browsing the tree should include 'sel_acc_id' and 'sel_term' parameters if available
     String selAccId = request.getParameter("sel_acc_id");
     String selTerm = request.getParameter("sel_term");
-    String termName="";
-    if (selTerm !=null && !selTerm.equals("")) {
-        termName = xdao.getTerm(accId).getTerm();
-    }
     String curationTool = request.getParameter("curation");
     String url = "/rgdweb/ontology/view.html?mode=popup";
     if( !Utils.isStringEmpty(selAccId) )
@@ -92,6 +88,16 @@
         <% if (selTerm != null && selTerm.toLowerCase().startsWith("uberon")) { %>
         window.opener.document.getElementById('<%=request.getParameter("sel_term")%>').dispatchEvent(new Event('input', { bubbles: true }));
         <% } %>
+
+        // Optional hook: a launching page that wants to collect multiple terms in
+        // a list (instead of overwriting a single input) can define a global
+        // onOntTermSelected(accId, term, selAccId) function. Pages that do not
+        // define it are unaffected.
+        try {
+            if (window.opener && typeof window.opener.onOntTermSelected === 'function') {
+                window.opener.onOntTermSelected(accId, term, '<%=request.getParameter("sel_acc_id")%>');
+            }
+        } catch (e) {}
 
         window.close();
 
@@ -176,7 +182,7 @@
     if (window.location.host.indexOf('localhost') > -1) {
         host =  'http://localhost:8080';
     } else if (window.location.host.indexOf('dev.rgd') > -1) {
-        host = window.location.protocol + '//dev.rgd.mcw.edu';
+        host = window.location.protocol + '//' + window.location.host;
     }else if (window.location.host.indexOf('test.rgd') > -1) {
         host = window.location.protocol + '//test.rgd.mcw.edu';
     }else if (window.location.host.indexOf('pipelines.rgd') > -1) {
