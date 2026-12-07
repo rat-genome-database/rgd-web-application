@@ -33,8 +33,8 @@ public class AuthenticationInterceptor implements HandlerInterceptor {
                           ", URL=" + request.getRequestURL() +
                           ", ServletPath=" + request.getServletPath());
 
-        // no access checking on DEV -- everything is allowed on DEV
-        if( RgdContext.isDev() ) {
+        // no access checking on DEV -- everything is allowed on DEV, except for the tools that are always checked
+        if( RgdContext.isDev() && !isCheckedOnDev() ) {
             System.out.println("AuthenticationInterceptor: isDev=true, skipping auth");
             return true;
         }
@@ -69,6 +69,14 @@ public class AuthenticationInterceptor implements HandlerInterceptor {
         }
     }
 
+    /**
+     * @return true if the sign-in is required on DEV too; false (the default) lets everybody in on DEV.
+     * Overridden by the interceptors of tools that must never be open, like the user messages tool.
+     */
+    protected boolean isCheckedOnDev() {
+        return false;
+    }
+
     @Override
     public void afterCompletion(HttpServletRequest req, HttpServletResponse res,
                                 Object handler, Exception ex)  throws Exception {
@@ -92,6 +100,11 @@ public class AuthenticationInterceptor implements HandlerInterceptor {
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");
             conn.setRequestProperty("Authorization", "Token " + token);
+
+            // GitHub answers 401 for an expired or revoked token: treat it as signed out, so the curator signs in again
+            if (conn.getResponseCode() != 200) {
+                return false;
+            }
 
             try (BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
                 String line = in.readLine();
