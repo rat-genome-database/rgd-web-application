@@ -70,18 +70,26 @@ public class PivotTableController implements Controller {
 
             List<String> labels = new ArrayList<>();
             List<String> backgroundColors = new ArrayList<>();
-            Map<String, String> legend = new HashMap<>();
+            Map<String, String> legend = new LinkedHashMap<>(); // stable legend order across renders
             Map<String, Map<String, Double>> errorBars = new HashMap<>();
             Set<String> unitsSet = new HashSet<>();
+            Set<String> measurementTerms = new TreeSet<>();
             for (Hit<Map> hit : sr.hits().hits()) {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> src = (Map<String, Object>) hit.source();
                 String unit = (String) src.get("units");
                 unitsSet.add(unit.trim());
+                Object cmoTerm = src.get("cmoTerm");
+                if (cmoTerm != null && !cmoTerm.toString().trim().isEmpty()) {
+                    measurementTerms.add(cmoTerm.toString().trim());
+                }
             }
             if (unitsSet.size() == 1) {
                 request.setAttribute("plotData", getPlotDataWithIndividualRecords(sr, labels, backgroundColors, legend, errorBars, request));
                 request.setAttribute("yaxisLabel", unitsSet.iterator().next());
+                // The chart is only drawn when every record shares one unit, so the
+                // measurements plotted are exactly the terms reported in that unit.
+                request.setAttribute("chartTitle", gson.toJson(chartTitleLines(measurementTerms)));
 
             }
 
@@ -107,6 +115,20 @@ public class PivotTableController implements Controller {
 
         }
     }
+    /** Beyond this many measurements the title would crowd out the plot itself. */
+    private static final int MAX_TITLE_LINES = 6;
+
+    /** Chart title: the measurements being plotted, one per line. */
+    public List<String> chartTitleLines(Collection<String> measurementTerms) {
+        List<String> lines = new ArrayList<>(measurementTerms);
+        if (lines.size() > MAX_TITLE_LINES) {
+            int hidden = lines.size() - MAX_TITLE_LINES;
+            lines = new ArrayList<>(lines.subList(0, MAX_TITLE_LINES));
+            lines.add("and " + hidden + " more measurement" + (hidden > 1 ? "s" : ""));
+        }
+        return lines;
+    }
+
     public Map<String, String> getTableColumns(SearchResponse<Map> sr){
         Map<String, String> columnMap=new HashMap<>();
         for(Hit<Map> hit:sr.hits().hits()){
@@ -221,6 +243,7 @@ public class PivotTableController implements Controller {
     public LinkedHashMap<String, List<Double>> getPlotDataWithIndividualRecords(SearchResponse<Map> sr, List<String> labels, List<String> backgroundColors, Map<String, String> legend,Map<String,Map<String, Double>> errorBars, HttpServletRequest request ) throws Exception {
         LinkedHashMap<String, List<Double>> plotData = new LinkedHashMap<>();
         List<Integer> recordIds=new ArrayList<>();
+        List<String> barConditions=new ArrayList<>();
         List<Double> values = new ArrayList<>();
             int testIndCount=0;
         Map<Integer, List<IndividualRecord>> individualRecords=new HashMap<>();
@@ -377,10 +400,13 @@ public class PivotTableController implements Controller {
                 sampleData.put(key, indVals);
             }
             recordIds.add(recordId);
+            barConditions.add(condition);
             labels.add(e);
         }
 
         request.setAttribute("recordIds", recordIds);
+        // Parallel to backgroundColors: lets the legend recolor exactly the bars of one series.
+        request.setAttribute("barConditions", gson.toJson(barConditions));
 
         request.setAttribute("sortedIndividualRecords", individualRecords);
         request.setAttribute("sampleData", sampleData);
