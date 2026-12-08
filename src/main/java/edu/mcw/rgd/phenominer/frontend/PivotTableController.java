@@ -70,7 +70,7 @@ public class PivotTableController implements Controller {
 
             List<String> labels = new ArrayList<>();
             List<String> backgroundColors = new ArrayList<>();
-            Map<String, String> legend = new HashMap<>();
+            Map<String, String> legend = new LinkedHashMap<>(); // stable legend order across renders
             Map<String, Map<String, Double>> errorBars = new HashMap<>();
             Set<String> unitsSet = new HashSet<>();
             for (Hit<Map> hit : sr.hits().hits()) {
@@ -221,6 +221,7 @@ public class PivotTableController implements Controller {
     public LinkedHashMap<String, List<Double>> getPlotDataWithIndividualRecords(SearchResponse<Map> sr, List<String> labels, List<String> backgroundColors, Map<String, String> legend,Map<String,Map<String, Double>> errorBars, HttpServletRequest request ) throws Exception {
         LinkedHashMap<String, List<Double>> plotData = new LinkedHashMap<>();
         List<Integer> recordIds=new ArrayList<>();
+        List<String> barConditions=new ArrayList<>();
         List<Double> values = new ArrayList<>();
             int testIndCount=0;
         Map<Integer, List<IndividualRecord>> individualRecords=new HashMap<>();
@@ -377,10 +378,13 @@ public class PivotTableController implements Controller {
                 sampleData.put(key, indVals);
             }
             recordIds.add(recordId);
+            barConditions.add(condition);
             labels.add(e);
         }
 
         request.setAttribute("recordIds", recordIds);
+        // Parallel to backgroundColors: lets the legend recolor exactly the bars of one series.
+        request.setAttribute("barConditions", gson.toJson(barConditions));
 
         request.setAttribute("sortedIndividualRecords", individualRecords);
         request.setAttribute("sampleData", sampleData);

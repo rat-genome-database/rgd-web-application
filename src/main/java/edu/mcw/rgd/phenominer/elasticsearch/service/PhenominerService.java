@@ -191,15 +191,18 @@ public class PhenominerService {
             if (xcoAggs != null) {
                 aggregations.put("xcoTermBkts", toEsBuckets(xcoAggs.buckets().array()));
             }
-            StringTermsAggregate rsTopLevelTerm = optSterms(aggs, "rsTopLevelTerm");
-            if (rsTopLevelTerm != null) {
-                aggregations.put("rsTermBkts", toEsBuckets(rsTopLevelTerm.buckets().array()));
-            }
-            if (speciesTypeKey == 4) {
-                StringTermsAggregate rsTermAggs = optSterms(aggs, "rsTerm");
-                if (rsTermAggs != null) {
-                    aggregations.put("rsTerms", toEsBuckets(rsTermAggs.buckets().array()));
-                }
+            // The strain aggregation is requested under the name "rsTerm" (see
+            // getSearchResponse and getFilteredAggregations), so that is the name it comes
+            // back under, whatever it buckets on: for rat it buckets on rsTopLevelTerm with
+            // the strains themselves in an "rsTerm" sub-aggregation, for other species it
+            // buckets on rsTerm directly. Keying off the shape of the response rather than
+            // speciesTypeKey keeps this in step with the aggregation that was actually sent.
+            StringTermsAggregate rsAggs = optSterms(aggs, "rsTerm");
+            if (rsAggs != null) {
+                List<EsBucket> rsBkts = toEsBuckets(rsAggs.buckets().array());
+                boolean groupedByTopLevelTerm = rsBkts.stream()
+                        .anyMatch(b -> b.getSubAggregations().containsKey("rsTerm"));
+                aggregations.put(groupedByTopLevelTerm ? "rsTermBkts" : "rsTerms", rsBkts);
             }
             StringTermsAggregate sexAggs = optSterms(aggs, "sex");
             if (sexAggs != null) {
