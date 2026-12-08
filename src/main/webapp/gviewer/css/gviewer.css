@@ -76,7 +76,12 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     z-index: 99999;
 }
-#dhtmlwindowholder { position: relative; z-index: 99999; }
+/* The windows are placed in page coordinates (scroll offset + centering), so their holder has to
+   sit at the top left of the page. dhtmlwindow.js moves it to the end of <body>; absolute at 0,0
+   keeps it there. position: relative put the windows relative to wherever the holder was written,
+   which on a page that includes the viewer far down (the disease portals) pushed the List All
+   Objects window that far below the viewer. */
+#dhtmlwindowholder { position: absolute; top: 0; left: 0; z-index: 99999; }
 .drag-handle {
     padding: 10px 14px;
     background: linear-gradient(180deg, #2b6fb8 0%, #24609c 100%);
