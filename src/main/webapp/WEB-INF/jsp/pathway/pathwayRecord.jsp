@@ -25,7 +25,7 @@
     "*  http://www.kawa.net/works/js/jkl/parsexml.html\n"+
     "************************************************/\n"+
     "</script>\n"+
-    "<script type=\"text/javascript\" src=\"/rgdweb/gviewer/script/dhtmlwindow.js\">\n"+
+    "<script type=\"text/javascript\" src=\"/rgdweb/gviewer/script/dhtmlwindow.js?v=20261208\">\n"+
     "/***********************************************\n"+
     "* DHTML Window script- � Dynamic Drive (http://www.dynamicdrive.com)\n"+
     "* This notice MUST stay intact for legal use\n"+
@@ -33,7 +33,7 @@
     "***********************************************/\n"+
     "</script>\n"+
     "<script type=\"text/javascript\" src=\"/rgdweb/gviewer/script/util.js\"></script>\n"+
-    "<script type=\"text/javascript\" src=\"/rgdweb/gviewer/script/gviewer.js\"></script>\n"+
+    "<script type=\"text/javascript\" src=\"/rgdweb/gviewer/script/gviewer.js?v=20261208\"></script>\n"+
     "<script type=\"text/javascript\" src=\"/rgdweb/gviewer/script/domain.js\"></script>\n"+
     "<script type=\"text/javascript\" src=\"/rgdweb/gviewer/script/contextMenu.js\">\n"+
     "/***********************************************\n"+
@@ -46,7 +46,7 @@
     "<script type=\"text/javascript\" src=\"/rgdweb/gviewer/script/ZoomPane.js\"></script>\n"+
 "<script src=\"http://cytoscape.github.io/cytoscape.js/api/cytoscape.js-latest/cytoscape.min.js\"></script>\n"+
 //"<script src=\"http://cpettitt.github.io/project/dagre/latest/dagre.js\"></script>\n"+
-    "<link rel=\"stylesheet\" type=\"text/css\" href=\"/rgdweb/gviewer/css/gviewer.css\" />\n"+
+    "<link rel=\"stylesheet\" type=\"text/css\" href=\"/rgdweb/gviewer/css/gviewer.css?v=20261208\" />\n"+
     "<link href=\"/rgdweb/common/search.css\" rel=\"stylesheet\" type=\"text/css\">\n"+
     "<link rel=\"stylesheet\" type=\"text/css\" href=\"/rgdweb/css/ontology.css\" />\n";
 

@@ -11,7 +11,7 @@
 
 <script src="/rgdweb/gviewer/script/ZoomPane.js"></script>
 <script type="text/javascript"  src="/rgdweb/js/jquery/jquery-3.7.1.min.js"></script>
-<link rel="stylesheet" type="text/css" href="/rgdweb/gviewer/css/gviewer.css" />
+<link rel="stylesheet" type="text/css" href="/rgdweb/gviewer/css/gviewer.css?v=20261208" />
 
 <script src="/rgdweb/js/genomeInformation/genomeInfo.js"></script>
 <!--id="subHead"-->
