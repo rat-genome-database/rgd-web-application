@@ -54,6 +54,9 @@ public class PivotTableController implements Controller {
             PhenominerService.setPhenominerIndex(RgdContext.getESIndexName("phenominer"));
             SearchResponse<Map> sr = service.getSearchResponse(req, getFilterMap(request));
             Map<String, List<EsBucket>> aggregations = service.getSearchAggregations(sr);
+            // The conditions present in these results, read before the facet aggregations
+            // below replace xcoTermBkts with a copy that ignores the sidebar filters.
+            List<String> activeConditions = bucketKeys(aggregations.get("xcoTermBkts"));
             Map<String, List<EsBucket>> filteredAggregations = new HashMap<>();
             Map<String, String> filterMap = getFilterMap(request);
             boolean facetSearch = req.getParameter("facetSearch").equals("true");
@@ -69,7 +72,8 @@ public class PivotTableController implements Controller {
 
             List<String> excludedConditions = PhenominerService.getExcludedConditions(req);
             request.setAttribute("excludedConditions", excludedConditions);
-            request.setAttribute("conditionOptions", getConditionOptions(aggregations, excludedConditions));
+            request.setAttribute("activeConditions", activeConditions);
+            request.setAttribute("conditionOptions", getConditionOptions(service.getAllConditions(req), excludedConditions));
 
 
             List<String> labels = new ArrayList<>();
@@ -121,22 +125,34 @@ public class PivotTableController implements Controller {
     }
     /**
      * Options for the "Exclude Conditions" checkbox group shown above the results table:
-     * every condition in the current result set, plus the ones already excluded. The
-     * excluded ones are gone from the aggregation because the query drops them, but their
-     * checkboxes have to stay on the page so the user can put the condition back.
+     * every condition this query can produce, plus any the user has excluded. The list
+     * deliberately does not shrink as conditions are excluded or filtered away -- a
+     * condition that no longer appears in the results stays on the page greyed out (see
+     * activeConditions), because having checkboxes vanish as you tick them reads as a bug.
      */
-    public List<String> getConditionOptions(Map<String, List<EsBucket>> aggregations, List<String> excludedConditions){
+    public List<String> getConditionOptions(Collection<String> allConditions, List<String> excludedConditions){
         Set<String> options = new TreeSet<>();
-        List<EsBucket> xcoTermBkts = aggregations.get("xcoTermBkts");
-        if (xcoTermBkts != null) {
-            for (EsBucket bkt : xcoTermBkts) {
-                if (bkt.getKey() != null && !bkt.getKey().trim().isEmpty()) {
-                    options.add(bkt.getKey().trim());
-                }
+        for (String condition : allConditions) {
+            if (condition != null && !condition.trim().isEmpty()) {
+                options.add(condition.trim());
             }
         }
         options.addAll(excludedConditions);
         return new ArrayList<>(options);
+    }
+
+
+    /** The keys of a terms aggregation, in a form the JSP can test with contains(). */
+    public List<String> bucketKeys(List<EsBucket> buckets){
+        Set<String> keys = new TreeSet<>();
+        if (buckets != null) {
+            for (EsBucket bkt : buckets) {
+                if (bkt.getKey() != null && !bkt.getKey().trim().isEmpty()) {
+                    keys.add(bkt.getKey().trim());
+                }
+            }
+        }
+        return new ArrayList<>(keys);
     }
 
     /** Beyond this many measurements the title would crowd out the plot itself. */
