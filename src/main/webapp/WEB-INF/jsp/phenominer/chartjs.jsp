@@ -20,6 +20,13 @@
 
 <script>
 
+        // Bar colors, the series each bar belongs to, and the on-screen bar order.
+        // The legend color pickers mutate currentBarColors; keeping the order here lets a
+        // recolor survive a table sort without rebuilding the chart from the table.
+        var barConditions = ${barConditions};
+        var currentBarColors = ${backgroundColor};
+        var currentBarOrder = currentBarColors.map(function (c, i) { return i; });
+
         var ctx = document.getElementById("resultChart");
         var myChart = new Chart(ctx, {
         type: 'bar',
@@ -245,7 +252,7 @@
                 <c:forEach items="${plotData}" var="plot">
                 arrayData = ${plot.value}
                     </c:forEach>
-                    arrayColors=${backgroundColor}
+                    arrayColors=currentBarColors
                     arrayErrorBars=${errorBars}
                         arrayRecordIds=${recordIds}
                         arrayOfObj = arrayLabel.map(function(d, i) {
@@ -262,6 +269,7 @@
                             return {
                                 label: d,
                                 data: arrayData[i] || 0,
+                                index: i,
                                 bgColor:arrayColors[i],
                                 errorBars:arrayErrorBars[d],
                                individuals:individualData,
@@ -278,6 +286,7 @@
             newArrayLabel = [];
             newArrayData = [];
             newArrayBackgroundColor = [];
+            newBarOrder = [];
             newErrorBars={};
             newArrayIndividuals=[];
             var data=[];
@@ -286,12 +295,14 @@
                 newArrayLabel.push(d.label);
                 newArrayData.push(d.data);
                 newArrayBackgroundColor.push(d.bgColor);
+                newBarOrder.push(d.index);
                 newErrorBars[d.label]=arrayErrorBars[d.label]
                 newArrayIndividuals[j]=(d.individuals);
                 j++;
             });
           //  for(var k=0;k<newArrayIndividuals.length;k++)
          //   console.log("newArrayIndividuals:"+ k+":"+ newArrayIndividuals[k]);
+            currentBarOrder = newBarOrder;
             myChart.data.labels=newArrayLabel;
 
             data.push({
@@ -360,6 +371,19 @@
             }*/
             return sortedObjArray;
         }
+
+    /** Repaint every bar of one legend series, keeping the current sort order intact. */
+    function applyLegendColor(condition, newColor) {
+        if (!barConditions || !currentBarColors) return;
+        for (var i = 0; i < barConditions.length; i++) {
+            if (barConditions[i] === condition) currentBarColors[i] = newColor;
+        }
+        var dataset = myChart.data.datasets[0];
+        if (dataset) {
+            dataset.backgroundColor = currentBarOrder.map(function (idx) { return currentBarColors[idx]; });
+            myChart.update();
+        }
+    }
 
     function getRandomColor() {
         var letters = 'BCDEF'.split('');
@@ -447,7 +471,7 @@
             label: "Value",
             data: ${plotData.Value},
             errorBars: ${errorBars},
-            backgroundColor: ${backgroundColor},
+            backgroundColor: currentBarColors.slice(),
             fill:false,
             borderWidth: 1,
             borderColor:"gray",
