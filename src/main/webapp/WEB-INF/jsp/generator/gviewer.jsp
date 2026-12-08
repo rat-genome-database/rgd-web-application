@@ -29,7 +29,7 @@
 //  http://www.kawa.net/works/js/jkl/parsexml.html
 // ================================================================
 </script>
-<script type="text/javascript" src="/rgdweb/gviewer/script/dhtmlwindow.js">
+<script type="text/javascript" src="/rgdweb/gviewer/script/dhtmlwindow.js?v=20261208">
 /***********************************************
 * DHTML Window script- � Dynamic Drive (http://www.dynamicdrive.com)
 * This notice MUST stay intact for legal use
@@ -37,7 +37,7 @@
 ***********************************************/
 </script>
 <script type="text/javascript" src="/rgdweb/gviewer/script/util.js"></script>
-<script type="text/javascript" src="/rgdweb/gviewer/script/gviewer.js"></script>
+<script type="text/javascript" src="/rgdweb/gviewer/script/gviewer.js?v=20261208"></script>
 <script type="text/javascript" src="/rgdweb/gviewer/script/gviewer-renderer.js"></script>
 <script type="text/javascript" src="/rgdweb/gviewer/script/domain.js"></script>
 <script type="text/javascript" src="/rgdweb/gviewer/script/contextMenu.js">
@@ -49,7 +49,7 @@
 </script>
 <script type="text/javascript" src="/rgdweb/gviewer/script/event.js"></script>
 <script type="text/javascript" src="/rgdweb/gviewer/script/ZoomPane.js"></script>
-<link rel="stylesheet" type="text/css" href="/rgdweb/gviewer/css/gviewer.css" />
+<link rel="stylesheet" type="text/css" href="/rgdweb/gviewer/css/gviewer.css?v=20261208" />
 <script type="text/javascript" src="/rgdweb/js/sorttable.js" ></script>
 
 <body>
