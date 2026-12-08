@@ -244,6 +244,22 @@
 <script>
 
     var gviewer = null;
+    // true once the viewer has been built for the current term. The gene, QTL and strain lists are
+    // fetched separately and the viewer is built when the genes arrive, so a QTL or strain list that
+    // arrives after that is added to the viewer then (see addToGViewer).
+    var gviewerBuilt = false;
+
+    // comma separated rgd ids of a gene/qtl/strain list; skips the "Searching..." placeholder entry a
+    // list holds while its request is still running
+    function portalRgdIds(list) {
+        var ids = [];
+        for (var key in list) {
+            if (list[key] && list[key].rgdId) {
+                ids.push(list[key].rgdId);
+            }
+        }
+        return ids.join(",");
+    }
 
     rgdModule.controller('portalController', [
         '$scope','$http','$q',
@@ -687,6 +703,7 @@
                 if (gviewer) {
                     gviewer.reset();
                 }
+                gviewerBuilt = false;
 
                 document.getElementById("gviewer").innerHTML="";
                 document.getElementById("zoomWrapper").innerHTML="";
@@ -738,60 +755,34 @@
                     gviewer.addZoomPane("zoomWrapper", 250, 800);
 
 
-                var ids="";
+                gviewerBuilt = true;
 
-                var cnt = 0;
-                //alert("portal genes len = " + JSON.stringify($scope.portalGenes));
-                for(var key in $scope.portalGenes) {
-
-                    if (cnt==0) {
-                        ids += $scope.portalGenes[key].rgdId;
-                    }else {
-                        ids += "," + $scope.portalGenes[key].rgdId;
-
-                    }
-                    cnt++;
-
-                }
-
-                if (ids != "") {
-                    gviewer.loadAnnotations("/rgdweb/ontology/gviewerData.html?ids=" + ids);
-                }
-                ids="";
-                var first = 1;
-                for(var key in $scope.portalQTLs) {
-
-                    if (first) {
-                        ids += $scope.portalQTLs[key].rgdId;
-                        first=0;
-                    }else {
-                        ids += "," + $scope.portalQTLs[key].rgdId;
-
-                    }
-
-                }
-
+                var ids = portalRgdIds($scope.portalGenes);
                 if (ids != "") {
                     gviewer.loadAnnotations("/rgdweb/ontology/gviewerData.html?ids=" + ids);
                 }
 
-                ids="";
-                var first = 1;
-                for(var key in $scope.portalStrains) {
-
-                    if (first) {
-                        ids += $scope.portalStrains[key].rgdId;
-                        first=0;
-                    }else {
-                        ids += "," + $scope.portalStrains[key].rgdId;
-
-                    }
-                }
-
+                ids = portalRgdIds($scope.portalQTLs);
                 if (ids != "") {
-                    gviewer.loadAnnotations("/rgdweb/ontology/gviewerData.html?ids=" + ids); // "/rgdweb/gviewer/getAnnotationXmlByID.html?ids=" + ids);
+                    gviewer.loadAnnotations("/rgdweb/ontology/gviewerData.html?ids=" + ids);
                 }
 
+                ids = portalRgdIds($scope.portalStrains);
+                if (ids != "") {
+                    gviewer.loadAnnotations("/rgdweb/ontology/gviewerData.html?ids=" + ids);
+                }
+
+            }
+
+            // a QTL or strain list that arrives after the viewer was built for this term
+            ctrl.addToGViewer = function(list) {
+                if (!gviewer || !gviewerBuilt) {
+                    return; // not built yet: buildGViewer will include this list
+                }
+                var ids = portalRgdIds(list);
+                if (ids != "") {
+                    gviewer.loadAnnotations("/rgdweb/ontology/gviewerData.html?ids=" + ids);
+                }
             }
 
 
@@ -901,10 +892,12 @@
                     }else if (objectKey==6) {
                         $scope.portalQTLs=response.data;
                         $scope.portalQTLsLen=Object.keys($scope.portalQTLs).length;
+                        ctrl.addToGViewer($scope.portalQTLs);
 
                     }else if (objectKey==5) {
                         $scope.portalStrains=response.data;
                         $scope.portalStrainsLen=Object.keys($scope.portalStrains).length;
+                        ctrl.addToGViewer($scope.portalStrains);
                     }
 
 
