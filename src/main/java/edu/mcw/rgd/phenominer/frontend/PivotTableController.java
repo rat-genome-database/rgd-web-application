@@ -68,9 +68,10 @@ public class PivotTableController implements Controller {
                 }
                 setSelectAllCheckBox(request);
             }
+            List<String> excludedConditions = PhenominerService.getExcludedConditions(req);
+            keepExcludedConditionsListed(aggregations, excludedConditions);
             request.setAttribute("aggregations", aggregations);
 
-            List<String> excludedConditions = PhenominerService.getExcludedConditions(req);
             request.setAttribute("excludedConditions", excludedConditions);
             request.setAttribute("activeConditions", activeConditions);
             request.setAttribute("conditionOptions", getConditionOptions(service.getAllConditions(req), excludedConditions));
@@ -141,6 +142,31 @@ public class PivotTableController implements Controller {
         return new ArrayList<>(options);
     }
 
+
+    /**
+     * Puts the excluded conditions back into the sidebar's Conditions facet as zero count
+     * entries. Their records are dropped from the query, so the aggregation no longer
+     * reports them, but a condition quietly leaving the sidebar is exactly what makes an
+     * exclusion look like a bug; the sidebar shows these greyed out and crossed through.
+     */
+    public void keepExcludedConditionsListed(Map<String, List<EsBucket>> aggregations, List<String> excludedConditions){
+        if (excludedConditions.isEmpty()) {
+            return;
+        }
+        List<EsBucket> buckets = new ArrayList<>();
+        List<EsBucket> xcoTermBkts = aggregations.get("xcoTermBkts");
+        if (xcoTermBkts != null) {
+            buckets.addAll(xcoTermBkts);
+        }
+        List<String> alreadyListed = bucketKeys(buckets);
+        for (String condition : excludedConditions) {
+            if (!alreadyListed.contains(condition)) {
+                buckets.add(new EsBucket(condition, 0));
+            }
+        }
+        buckets.sort(Comparator.comparing(EsBucket::getKey));
+        aggregations.put("xcoTermBkts", buckets);
+    }
 
     /** The keys of a terms aggregation, in a form the JSP can test with contains(). */
     public List<String> bucketKeys(List<EsBucket> buckets){
