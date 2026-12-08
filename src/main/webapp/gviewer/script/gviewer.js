@@ -135,7 +135,9 @@ function Gviewer(viewerId, height, width) {
         cStr += '<a href="javascript: gview().display()" style="' + btnBlue + '">List All Objects</a>';
         cStr += '<a href="javascript: gview().exportCSV()" style="' + btnGreen + '">CSV Export</a>';
         cStr += '<a href="javascript: gview().exportImage()" style="' + btnGreen + '">Export Image</a>';
-        cStr += '<a href="javascript: gview().getShareableURL()" style="' + btnOutline + '">Share</a>';
+        // Share copies a link that refills and reruns the search form, so it is only offered on the
+        // page that has that form (the GViewer tool); elsewhere it had nothing to share and did nothing
+        cStr += prereq('<a href="javascript: gview().getShareableURL()" style="' + btnOutline + '">Share</a>', document.gviewerForm);
         cStr += prereq('<a href="javascript: gview().add()" style="' + btnOutline + '">Add Objects</a>', this.enableAdd);
         cStr += '</div>';
         cStr += '<div id="gview_zoomOptions" style="display:none;">';
