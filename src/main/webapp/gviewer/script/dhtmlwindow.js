@@ -29,7 +29,12 @@ init:function(t){
 	domwindowdata+='<div class="drag-statusarea"><div class="drag-resizearea" style="background: transparent url('+this.imagefiles[3]+') top right no-repeat;">&nbsp;</div></div>'
 	domwindowdata+='</div>'
 	domwindow.innerHTML=domwindowdata
-	document.getElementById("dhtmlwindowholder").appendChild(domwindow)
+	var holder=document.getElementById("dhtmlwindowholder")
+	// the holder is written wherever this script is included; move it to the body so the windows,
+	// which are positioned in page coordinates, are not offset by where the viewer sits on the page
+	if (holder.parentNode!==document.body)
+		document.body.appendChild(holder)
+	holder.appendChild(domwindow)
     
     //this.zIndexvalue=(this.zIndexvalue)? this.zIndexvalue+1 : 100 //z-index value for DHTML window: starts at 0, increments whenever a window has focus
 	var t=document.getElementById(t)
