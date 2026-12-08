@@ -15,6 +15,10 @@ import java.util.List;
 
 public class ContactUsController implements Controller {
 
+    // server with the curation tools: the user messages tool is only in the curation build,
+    // and a link in an email needs the host to be clickable
+    private static final String CURATION_HOST = "https://pipelines.rgd.mcw.edu";
+
     @Override
     public ModelAndView handleRequest(HttpServletRequest request, HttpServletResponse response) throws Exception {
 
@@ -135,7 +139,9 @@ public class ContactUsController implements Controller {
                 "Institute: "+fb.getInstitute()+"\n"+
                 "City: "+ fb.getCity()+"\n"+
                 "State: "+ fb.getState()+"\n" +
-                "Country: "+fb.getCountry();
+                "Country: "+fb.getCountry() +
+                // link to the reply page of the user messages curation tool; there is no link if the message could not be saved
+                (messageId>0 ? "\n\nReply to this message: " + CURATION_HOST + "/rgdweb/curation/feedback/messageReply.html?messageId=" + messageId : "");
 
         MyRGDLookupController.send("rgd.data@mcw.edu", subject, rgdMessage); // to RGD rgd.data@mcw.edu
         try {
