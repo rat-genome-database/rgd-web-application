@@ -37,6 +37,14 @@
         options: {
             responsive: true,
             scaleShowValues: true,
+            title: {
+                display: true,
+                text: ${empty chartTitle ? "[]" : chartTitle},
+                fontSize: 15,
+                fontStyle: 'bold',
+                fontFamily: 'Calibri',
+                fontColor: 'black'
+            },
             scales: {
                 xAxes: [{
                     gridLines: {
