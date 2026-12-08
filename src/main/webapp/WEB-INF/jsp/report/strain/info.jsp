@@ -66,7 +66,7 @@
 
     <tr>
         <td class="label">Symbol:</td>
-        <td><%=obj.getSymbol()%> <a href="https://chatgpt.com/?q=<%=URLEncoder.encode("Explain the parts of this strain symbol: " + obj.getSymbol(), "UTF-8")%>" target="_blank" title="View AI-generated strain symbol explanation on ChatGPT (opens in new tab)" style="display:inline-block;width:16px;height:16px;border-radius:50%;background-color:#2B84C8;color:white;font-size:11px;font-weight:bold;text-decoration:none;text-align:center;line-height:16px;margin-left:5px;">?</a></td>
+        <td><%=obj.getSymbol()%> <a href="https://chatgpt.com/?q=<%=URLEncoder.encode("Explain the parts of this laboratory rat strain symbol: " + obj.getSymbol() + ". It follows the standardized nomenclature rules for laboratory rat and mouse strains (the Guidelines for Nomenclature of Mouse and Rat Strains from the International Committee on Standardized Genetic Nomenclature for Mice and the Rat Genome Nomenclature Committee).", "UTF-8")%>" target="_blank" title="View AI-generated strain symbol explanation on ChatGPT (opens in new tab)" style="display:inline-block;width:16px;height:16px;border-radius:50%;background-color:#2B84C8;color:white;font-size:11px;font-weight:bold;text-decoration:none;text-align:center;line-height:16px;margin-left:5px;">?</a></td>
     </tr>
 
     <tr>
