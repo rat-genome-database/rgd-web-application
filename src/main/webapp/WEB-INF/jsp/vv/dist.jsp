@@ -4,6 +4,7 @@
 <%@ page import="java.util.Map" %>
 <%@ page import="edu.mcw.rgd.datamodel.VariantSearchBean" %>
 <%@ page import="edu.mcw.rgd.process.mapping.MapManager" %>
+<%@ page import="edu.mcw.rgd.vv.FilterSummary" %>
 <%
     String pageTitle = "Variant Visualizer (Dist)";
     String headContent = "";
@@ -72,6 +73,34 @@
 
 
 <style>
+    /* this block sits on .typerMat, whose bg3.png background is dark blue -- plain text
+       here has to be light (the same white .stepLabel td uses), while the chips carry
+       their own light background and so set a dark text colour of their own. */
+    .dist-filters {
+        margin: 0 20px 15px 20px;
+        font-size: 13px;
+        line-height: 1.9;
+        color: white;
+    }
+    .dist-filters-title {
+        font-weight: bold;
+        margin-right: 4px;
+        color: white;
+    }
+    .dist-filter-chip {
+        display: inline-block;
+        background: #f1f5f9;
+        color: #1f2937;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 1px 9px;
+        margin-right: 6px;
+        white-space: nowrap;
+    }
+    .dist-filters-none {
+        color: #e2e8f0;
+        font-style: italic;
+    }
     .dist-instructions {
         background: #e8f4fc;
         border-left: 4px solid #3a7aba;
@@ -99,6 +128,19 @@
     <div class="dist-instructions">
         The table below displays <strong>variant counts</strong> for each gene and intergenic region in your selected strains.
         Click any cell to view detailed variant information for that region.
+    </div>
+
+    <%-- Reached by URL, so the filters behind these counts are otherwise invisible. --%>
+    <% List<String> appliedFilters = FilterSummary.of(req); %>
+    <div class="dist-filters">
+        <span class="dist-filters-title">Filters applied:</span>
+        <% if (appliedFilters.isEmpty()) { %>
+            <span class="dist-filters-none">none &mdash; all variants in the region are included</span>
+        <% } else {
+               for (String filter : appliedFilters) { %>
+            <span class="dist-filter-chip"><%=filter%></span>
+        <%     }
+           } %>
     </div>
 
 
