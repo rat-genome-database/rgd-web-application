@@ -126,7 +126,8 @@
                      .append("\" title=\"view term at OMIM\">").append(syn.getName()).append("</a>");
               }
               else if( syn.getName().startsWith("GARD:") ) {
-                  out.append("<a href=\"").append(XDBIndex.getInstance().getXDB(67).getUrl().replace("#ID#",syn.getName().substring(5)))
+                  out.append("<a href=\"").append(XDBIndex.getInstance().getXDB(67).getUrl())
+                     .append(syn.getName().substring(5))
                      .append("\" title=\"view term at GARD\">").append(syn.getName()).append("</a>");
               }
               else if( syn.getName().startsWith("ORDO:") ) {
