@@ -214,7 +214,7 @@ function toggleSynonyms(synType) {
           } else if( syn.getName().startsWith("DOID:") && !bean.getAccId().startsWith("DOID:") ) {
               synLink = "<a href='" + Link.ontView(syn.getName()) + "'>" + syn.getName() + "</a>";
           } else if( syn.getName().startsWith("GARD:") ) {
-              synLink = "<a href='" + XDBIndex.getInstance().getXDB(67).getUrl().replace("#ID#",syn.getName().substring(5)) + "'>" + syn.getName() + "</a>";
+              synLink = "<a href='" + XDBIndex.getInstance().getXDB(67).getUrl() + syn.getName().substring(5) + "'>" + syn.getName() + "</a>";
           } else if( syn.getName().startsWith("ORDO:") ) {
               synLink = "<a href='" + XDBIndex.getInstance().getXDB(62).getUrl() + syn.getName().substring(5) + "'>" + syn.getName() + "</a>";
           } else if( syn.getName().startsWith("NCI:") ) {
