@@ -9,8 +9,6 @@ import edu.mcw.rgd.my.MyRGDLookupController;
 import edu.mcw.rgd.process.Utils;
 
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * @author dli
@@ -78,25 +76,36 @@ public class NomenclatureManager {
             String variantSymbol = variant.getSymbol();
             String oldVariantName = variantName;
             String oldVariantSymbol = variantSymbol;
+            boolean unparsed = false;
+            // the part before the allele/splice suffix is the parent gene's symbol or name; replace only that part.
+            // When a symbol or name does not have the expected suffix it is left as is and listed for review,
+            // rather than failing the approval partway (most allele names do not contain "mutation")
             if (variant.getType().equals("allele")) {
-                String patternStr = "<i>";
-                Pattern pattern = Pattern.compile(patternStr);
-                Matcher matcher = pattern.matcher(variantSymbol);
-                boolean matchFound = matcher.find();
-                if (matchFound) {
-                    String oldAlleleSymbola[] = variantSymbol.split("<i>");
-                    variantSymbol = symbol + "<i>" + oldAlleleSymbola[1];
+                int pos = variantSymbol.indexOf("<");
+                if (pos > 0) {
+                    variantSymbol = symbol + variantSymbol.substring(pos);
                 } else {
-                    String oldAlleleSymbola[] = variantSymbol.split("<sup>");
-                    variantSymbol = symbol + "<sup>" + oldAlleleSymbola[1];
+                    unparsed = true;
                 }
-                String oldAlleleNamea[] = variantName.split("mutation");
-                variantName = name + "; mutation" + oldAlleleNamea[1];
+                pos = variantName == null ? -1 : variantName.indexOf(";");
+                if (pos > 0) {
+                    variantName = name + variantName.substring(pos);
+                } else {
+                    unparsed = true;
+                }
             } else if (variant.getType().equals("splice")) {
-                String oldSpliceSymbola[] = variantSymbol.split("_v");
-                variantSymbol = symbol + "_v" + oldSpliceSymbola[1];
-                String oldSpliceNamea[] = variantName.split("variant");
-                variantName = name + ", variant" + oldSpliceNamea[1];
+                int pos = variantSymbol.lastIndexOf("_v");
+                if (pos > 0) {
+                    variantSymbol = symbol + variantSymbol.substring(pos);
+                } else {
+                    unparsed = true;
+                }
+                pos = variantName == null ? -1 : variantName.lastIndexOf(", variant");
+                if (pos > 0) {
+                    variantName = name + variantName.substring(pos);
+                } else {
+                    unparsed = true;
+                }
             }
             variant.setSymbol(variantSymbol);
             variant.setName(variantName);
@@ -107,6 +116,9 @@ public class NomenclatureManager {
                     .append("\n    symbol: ").append(oldVariantSymbol).append("  ->  ").append(variantSymbol)
                     .append("\n    name:   ").append(oldVariantName).append("  ->  ").append(variantName)
                     .append("\n");
+            if (unparsed) {
+                renamedAlleles.append("    ** symbol or name not in the expected format and left unchanged; please update it by hand\n");
+            }
             appendStrains(renamedAlleles, variant.getRgdId());
         }
 
