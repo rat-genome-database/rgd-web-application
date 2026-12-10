@@ -14,6 +14,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -107,6 +108,12 @@ public class XmlToolController implements Controller {
             lines.add(line);
             linesMap.put(rgdId, line);
         }
+
+        // list rows in genomic order (chromosome, then start) so objects that are close to
+        // or overlap each other appear together (RGDD-3125); ties ordered by symbol
+        lines.sort(Comparator
+                .comparingLong((String[] l) -> GViewerBean.positionSortKey(l[4], l[5]))
+                .thenComparing(l -> l[2] == null ? "" : l[2].toLowerCase()));
 
         // Per-term column: list each criterion's matched terms for the rgdId
         for (int termIndex = 0; termIndex < terms.length; termIndex++) {
