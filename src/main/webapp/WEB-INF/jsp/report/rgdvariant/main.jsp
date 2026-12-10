@@ -17,7 +17,7 @@
         md = (MapData) mapDataList.get(0);
     }
     RgdId rgdId = managementDAO.getRgdId2(obj.getRgdId());
-    boolean isStatusNotActive = !rgdId.getObjectStatus().equals("ACTIVE");
+    boolean isStatusNotActive = !rgdId.getObjectStatus().equals("ACTIVE") && !rgdId.getObjectStatus().equals("PRIVATE");
     String pageTitle = obj.getName() + RgdContext.getLongSiteName(request);
     String headContent = "";
     String pageDescription = pageTitle;

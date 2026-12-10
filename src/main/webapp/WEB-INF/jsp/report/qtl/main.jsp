@@ -107,7 +107,7 @@
 <%  RgdId rgdId = managementDAO.getRgdId2(obj.getRgdId());
     if (view.equals("3")) { %>
 
-<% } else if (!rgdId.getObjectStatus().equals("ACTIVE")) {
+<% } else if (!rgdId.getObjectStatus().equals("ACTIVE") && !rgdId.getObjectStatus().equals("PRIVATE")) {
     int newRgdId = managementDAO.getActiveRgdIdFromHistory(rgdId.getRgdId());
     QTL newQTL = null;
     try{

@@ -3,6 +3,9 @@ package edu.mcw.rgd.report;
 import org.springframework.web.servlet.mvc.Controller;
 import org.springframework.web.servlet.ModelAndView;
 import edu.mcw.rgd.web.HttpRequestFacade;
+import edu.mcw.rgd.dao.impl.RGDManagementDAO;
+import edu.mcw.rgd.datamodel.RgdId;
+import edu.mcw.rgd.services.RgdContext;
 
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletOutputStream;
@@ -65,13 +68,29 @@ public abstract class ReportController implements Controller {
             error.add("RGD ID must be Numeric. Please Search Again.");
         }
 
+        // PRIVATE objects (RGDD-2888) are not shown on the public site: the report is replaced by a
+        // page that says the record is private and shows nothing about it. Curation servers show
+        // the full report with a PRIVATE banner (reportHero.jsp).
+        boolean showPrivatePage = false;
+        if (object != null && isPrivate(rgdId)) {
+            if (RgdContext.isCurator()) {
+                request.setAttribute("privateRecord", Boolean.TRUE);
+            } else {
+                showPrivatePage = true;
+                object = null;
+                request.setAttribute("privateRgdId", rgdId);
+            }
+        }
+
         request.setAttribute("reportObject", object);
         request.setAttribute("requestFacade", req);
         request.setAttribute("error", error);
         request.setAttribute("status", status);
         request.setAttribute("warn", warning);
 
-        String jspPath = (error.size() > 0)
+        String jspPath = showPrivatePage
+                ? path + "privateRecord.jsp"
+                : (error.size() > 0)
                 ? "/WEB-INF/jsp/search/searchByPosition.jsp"
                 : path + getViewUrl();
 
@@ -144,5 +163,17 @@ public abstract class ReportController implements Controller {
 
         // Return null: response already sent
         return null;
+    }
+
+    /**
+     * @return true when the object's RGD ID has status PRIVATE
+     */
+    static boolean isPrivate(int rgdId) {
+        try {
+            RgdId id = new RGDManagementDAO().getRgdId(rgdId);
+            return id != null && "PRIVATE".equals(id.getObjectStatus());
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

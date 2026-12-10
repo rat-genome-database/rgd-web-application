@@ -57,7 +57,7 @@
     // handling of RETIRED/WITHDRAWN genes: rgd id history is searched for an active rgd id that possibly
     // replaced this retired/withdrawn object
     RgdId rgdId = managementDAO.getRgdId(obj.getRgdId());
-    boolean isGeneStatusNotActive = !rgdId.getObjectStatus().equals("ACTIVE");
+    boolean isGeneStatusNotActive = !rgdId.getObjectStatus().equals("ACTIVE") && !rgdId.getObjectStatus().equals("PRIVATE");
     Gene newGene = null; // gene that replaced the current one
     if( isGeneStatusNotActive ) {
         int newRgdId = managementDAO.getActiveRgdIdFromHistory(obj.getRgdId());

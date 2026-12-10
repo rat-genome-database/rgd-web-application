@@ -8,6 +8,7 @@
     statusList.add("ACTIVE");
     statusList.add("RETIRED");
     statusList.add("WITHDRAWN");
+    statusList.add("PRIVATE");
 
     FormUtility fu = new FormUtility();
     

@@ -93,6 +93,12 @@
 <%-- Both symbol attributes feed the sticky bar in reportModernUx.js: data-symbol-html is the
      markup to render, data-symbol the same thing as plain text for anything that wants a label
      rather than a fragment. --%>
+<% if (request.getAttribute("privateRecord") != null) { %>
+<%-- RGDD-2888: only curation servers render a PRIVATE object's report (ReportController) --%>
+<div style="background:#b00020; color:#fff; font-weight:bold; font-size:15px; padding:10px 16px; margin:0 0 10px 0; border-radius:4px;">
+    PRIVATE RECORD &mdash; this object's status is PRIVATE. It is shown on curation servers only and is not available on the public website.
+</div>
+<% } %>
 <div class="report-hero"
      data-symbol="<%=org.apache.commons.text.StringEscapeUtils.escapeHtml4(heroSymbolText)%>"
      data-symbol-html="<%=org.apache.commons.text.StringEscapeUtils.escapeHtml4(heroSymbolHtml)%>">

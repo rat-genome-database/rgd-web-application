@@ -13,7 +13,7 @@
     String description = obj.getDescription();
     Term t = ontologyDAO.getTermByAccId(obj.getType());
 
-    if (!rgdId.getObjectStatus().equals("ACTIVE")) {
+    if (!rgdId.getObjectStatus().equals("ACTIVE") && !rgdId.getObjectStatus().equals("PRIVATE")) {
 %>
 <div style="border:5px solid red; padding:20px;margin-bottom:10px;">
     <h1 style="color:red;">This object has been <%=rgdId.getObjectStatus()%>.

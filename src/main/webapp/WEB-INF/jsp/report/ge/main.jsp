@@ -88,7 +88,7 @@
 
         <% if (view.equals("3")) { %>
 
-        <% } else if (!obj.getObjectStatus().equals("ACTIVE")) { %>
+        <% } else if (!obj.getObjectStatus().equals("ACTIVE") && !obj.getObjectStatus().equals("PRIVATE")) { %>
         <br><br>This object has been <%=obj.getObjectStatus()%>.<br><br>
 
         <% } else {%>

@@ -32,7 +32,7 @@
     // handling of RETIRED/WITHDRAWN genes: rgd id history is searched for an active rgd id that possibly
     // replaced this retired/withdrawn object
     RgdId rgdId = managementDAO.getRgdId(obj.getRgdId());
-    boolean isStatusNotActive = !rgdId.getObjectStatus().equals("ACTIVE");
+    boolean isStatusNotActive = !rgdId.getObjectStatus().equals("ACTIVE") && !rgdId.getObjectStatus().equals("PRIVATE");
     SSLP newSSLP = null; // sslp that replaced the current one
     if( isStatusNotActive ) {
         int newRgdId = managementDAO.getActiveRgdIdFromHistory(obj.getRgdId());

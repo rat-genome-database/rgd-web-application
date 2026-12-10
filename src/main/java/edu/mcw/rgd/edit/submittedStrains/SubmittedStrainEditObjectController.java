@@ -28,7 +28,7 @@ public class SubmittedStrainEditObjectController extends StrainEditObjectControl
         String displayStatus=s.getDisplayStatus();
         String status;
         if(displayStatus.equalsIgnoreCase("nonpublic")){
-            status="WITHDRAWN";
+            status="PRIVATE"; // held until the submitter releases it (RGDD-2888)
         }else{
             status="ACTIVE";
         }

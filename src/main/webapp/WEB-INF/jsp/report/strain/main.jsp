@@ -93,7 +93,7 @@
             }
             if (view.equals("3")) { %>
 
-        <% } else if (!rgdId.getObjectStatus().equals("ACTIVE")) {
+        <% } else if (!rgdId.getObjectStatus().equals("ACTIVE") && !rgdId.getObjectStatus().equals("PRIVATE")) {
             int newRgdId = 0;
             try {
                 newRgdId = managementDAO.getActiveRgdIdFromHistory(rgdId.getRgdId());

@@ -81,7 +81,7 @@
 
     RGDManagementDAO mgmtDao = new RGDManagementDAO();
     RgdId rid = mgmtDao.getRgdId2(obj.getRgdId());
-    if (!rid.getObjectStatus().equals("ACTIVE")) {
+    if (!rid.getObjectStatus().equals("ACTIVE") && !rid.getObjectStatus().equals("PRIVATE")) {
     %>
         <div style="border:5px solid red; padding:20px;margin-bottom:10px;">
             <h1 style="color:red;">This object has been <%=rid.getObjectStatus()%>.

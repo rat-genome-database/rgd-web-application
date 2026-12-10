@@ -25,7 +25,7 @@
     // handling of RETIRED/WITHDRAWN references: rgd id history is searched for an active rgd id that possibly
     // replaced this retired/withdrawn object
     RgdId refRgdId = managementDAO.getRgdId(obj.getRgdId());
-    boolean isRefStatusNotActive = !refRgdId.getObjectStatus().equals("ACTIVE");
+    boolean isRefStatusNotActive = !refRgdId.getObjectStatus().equals("ACTIVE") && !refRgdId.getObjectStatus().equals("PRIVATE");
     Reference newRef = null; // gene that replaced the current one
     if( isRefStatusNotActive ) {
         int newRgdId = managementDAO.getActiveRgdIdFromHistory(obj.getRgdId());
