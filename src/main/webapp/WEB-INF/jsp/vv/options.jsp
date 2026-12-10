@@ -378,14 +378,6 @@
             <div class="options-assembly"><%=currentMap.getName()%> assembly</div>
         </div>
 
-        <% if( currentMap.getSpeciesTypeKey()!=SpeciesType.HUMAN ) { %>
-        <!-- Notice -->
-        <div class="options-notice">
-            <strong>Notice:</strong> Minimum read depth is now defaulted to 8 and variants found in less than 15% of reads are excluded.
-            These defaults can be changed via the form below.
-        </div>
-        <% } %>
-
         <!-- Instructions -->
         <div class="options-instructions">
             These filters are <strong>optional</strong>. Leave all options unchecked to include all variants in the defined region.
