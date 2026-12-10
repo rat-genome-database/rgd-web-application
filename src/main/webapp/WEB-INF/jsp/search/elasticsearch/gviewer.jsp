@@ -121,7 +121,8 @@ annotationType="variant";
                if(oKey.equals("5")){
                StrainDAO sdao= new StrainDAO();
                 for(MapData m: mapDatas){
-                Strain s= sdao.getStrain(m.getRgdId());
+                Strain s;
+                try { s = sdao.getStrain(m.getRgdId()); } catch (Exception notFound) { continue; } // e.g. PRIVATE on the public site
                 if(m.getChromosome()!=null && m.getStartPos()!=null && m.getStopPos()!=null && m.getMapKey()!=null){
                 %>
 

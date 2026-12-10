@@ -31,6 +31,14 @@ public class StrainFileDownloadController implements Controller{
 
     @Override
     public ModelAndView handleRequest(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        // attachments of PRIVATE strains are not served on the public site (RGDD-2888)
+        try {
+            if (ReportController.isHiddenPrivate(Integer.parseInt(request.getParameter("id")))) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return null;
+            }
+        } catch (NumberFormatException ignored) {
+        }
         return new ModelAndView("/WEB-INF/jsp/report/strain/strainFileDownload.jsp");
     }
 

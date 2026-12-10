@@ -57,8 +57,8 @@ public abstract class ReportController implements Controller {
             rgdId = Integer.parseInt(strRgdId);
 
             try {
-                object = this.getObject(rgdId);
-                if (object == null) {
+                object = isHiddenPrivate(rgdId) ? null : this.getObject(rgdId);
+                if (object == null && !isHiddenPrivate(rgdId)) {
                     error.add("Invalid RGD ID for this type of object!");
                 }
             } catch (Exception e) {
@@ -72,12 +72,13 @@ public abstract class ReportController implements Controller {
         // page that says the record is private and shows nothing about it. Curation servers show
         // the full report with a PRIVATE banner (reportHero.jsp).
         boolean showPrivatePage = false;
-        if (object != null && isPrivate(rgdId)) {
-            if (RgdContext.isCurator()) {
+        if (rgdId != 0 && isPrivate(rgdId)) {
+            if (isCuratorServer()) {
                 request.setAttribute("privateRecord", Boolean.TRUE);
             } else {
                 showPrivatePage = true;
                 object = null;
+                error.clear();
                 request.setAttribute("privateRgdId", rgdId);
             }
         }
@@ -168,7 +169,22 @@ public abstract class ReportController implements Controller {
     /**
      * @return true when the object's RGD ID has status PRIVATE
      */
-    static boolean isPrivate(int rgdId) {
+    /**
+     * @return true when the object is PRIVATE and this is not a curation server, i.e. nothing about it may be shown
+     */
+    public static boolean isHiddenPrivate(int rgdId) {
+        return isPrivate(rgdId) && !isCuratorServer();
+    }
+
+    static boolean isCuratorServer() {
+        try {
+            return RgdContext.isCurator();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean isPrivate(int rgdId) {
         try {
             RgdId id = new RGDManagementDAO().getRgdId(rgdId);
             return id != null && "PRIVATE".equals(id.getObjectStatus());

@@ -41,6 +41,11 @@ public class DamagingVariantController implements Controller{
         Map m = MapManager.getInstance().getMap(assembly);
         try {
             obj = sampleDAO.getSampleBySampleId(sampleId);
+            // samples of PRIVATE strains are not shown on the public site (RGDD-2888)
+            if (obj != null && obj.getStrainRgdId() > 0 && ReportController.isHiddenPrivate(obj.getStrainRgdId())) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return null;
+            }
         } catch(Exception e) {
             obj = new Sample();
             obj.setAnalysisName("");

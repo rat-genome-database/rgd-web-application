@@ -71,8 +71,12 @@ public class GenomeViewerController implements Controller {
         if (oKey.equals("5")) {
             StrainDAO sdao = new StrainDAO();
             for (int rgdid : rgdIdsList) {
-                Strain s = new Strain();
-                s = sdao.getStrain(rgdid);
+                Strain s;
+                try {
+                    s = sdao.getStrain(rgdid);
+                } catch (Exception notFound) { // e.g. a PRIVATE strain on the public site
+                    continue;
+                }
                 List<MapData> mdList = mdao.getMapData(rgdid, Integer.parseInt(mapKey));
                 if (mdList.size() > 0) {
 

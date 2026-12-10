@@ -29,7 +29,12 @@
 
     for (Integer rgdId: idList) {
 
-        Strain s = sdao.getStrain(rgdId);
+        Strain s;
+        try {
+            s = sdao.getStrain(rgdId);
+        } catch (Exception notFound) { // e.g. a PRIVATE strain on the public site
+            continue;
+        }
         List<MapData> mdList = mdao.getMapData(s.getRgdId(),MapManager.getInstance().getReferenceAssembly(Integer.parseInt(species)).getKey());
 
         if (mdList.size() > 0) {

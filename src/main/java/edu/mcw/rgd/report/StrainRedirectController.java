@@ -31,6 +31,11 @@ public class StrainRedirectController implements Controller {
         Object obj = null;
         try{
             int rgdId = xdao.getRgdIdForStrainOntId(strainAcc);
+            if (ReportController.isPrivate(rgdId)) {
+                // the strain report applies the PRIVATE rules (RGDD-2888)
+                response.sendRedirect(edu.mcw.rgd.reporting.Link.strain(rgdId));
+                return null;
+            }
             obj = sdao.getStrain(rgdId);
             List<Strain2MarkerAssociation> geneAlleles = new AssociationDAO().getStrain2GeneAssociations(rgdId);
             Iterator<Strain2MarkerAssociation> it = geneAlleles.iterator();

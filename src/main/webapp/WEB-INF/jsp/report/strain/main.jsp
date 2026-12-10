@@ -105,7 +105,7 @@
                 if( newRgdId>0)
                 newStrain = strainDAO.getStrain(newRgdId);
             } catch (Exception e) {
-                throw new RuntimeException(e);
+                // replacement not found, or PRIVATE on the public site: no link
             }%>
         <br><br>This object has been <%=rgdId.getObjectStatus()%> <br><br>
         <%if (newStrain != null){%>
