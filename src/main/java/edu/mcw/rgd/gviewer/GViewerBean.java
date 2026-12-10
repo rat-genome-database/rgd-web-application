@@ -269,4 +269,40 @@ public class GViewerBean {
     public void setMapKey(String mapKey) {
         this.mapKey = mapKey;
     }
+
+    /**
+     * Genomic sort key for a result row: chromosomes in numeric order (1, 2, ... 20), then X, Y, MT
+     * and any other names, then the start position. Returned as a fixed-width number so the table's
+     * client-side sort (sorttable_customkey) and the server-side ordering agree.
+     * @param chromosome chromosome name, e.g. "1", "X", "MT"
+     * @param position start position, or "start-stop"
+     */
+    public static long positionSortKey(String chromosome, String position) {
+        long chrRank = 999;
+        String chr = chromosome == null ? "" : chromosome.trim().toUpperCase();
+        if (chr.startsWith("CHR")) {
+            chr = chr.substring(3);
+        }
+        if (chr.matches("\\d{1,3}")) {
+            chrRank = Long.parseLong(chr);
+        } else if (chr.equals("X")) {
+            chrRank = 900;
+        } else if (chr.equals("Y")) {
+            chrRank = 901;
+        } else if (chr.equals("MT") || chr.equals("M")) {
+            chrRank = 902;
+        }
+
+        long start = 99999999999L;
+        String pos = position == null ? "" : position.trim();
+        int dash = pos.indexOf('-', 1);
+        if (dash > 0) {
+            pos = pos.substring(0, dash);
+        }
+        try {
+            start = Long.parseLong(pos.trim());
+        } catch (NumberFormatException ignored) {
+        }
+        return chrRank * 100000000000L + start;
+    }
 }
