@@ -2,8 +2,10 @@ package edu.mcw.rgd.nomenclatureinterface;
 import edu.mcw.rgd.dao.impl.AliasDAO;
 import edu.mcw.rgd.dao.impl.GeneDAO;
 import edu.mcw.rgd.dao.impl.NomenclatureDAO;
+import edu.mcw.rgd.dao.impl.StrainDAO;
 import edu.mcw.rgd.dao.spring.XmlBeanFactoryManager;
 import edu.mcw.rgd.datamodel.*;
+import edu.mcw.rgd.my.MyRGDLookupController;
 import edu.mcw.rgd.process.Utils;
 
 import java.util.*;
@@ -24,6 +26,11 @@ public class NomenclatureManager {
     GeneDAO geneDAO = new GeneDAO();
     AliasDAO aliasDAO = new AliasDAO();
     NomenclatureDAO nomenDAO = new NomenclatureDAO();
+    StrainDAO strainDAO = new StrainDAO();
+
+    // curators told when a gene approval renames its alleles, so allele and strain descriptions can be corrected (RGDD-1323)
+    static final String RENAME_NOTICE_EMAIL = "rgd.data2@mcw.edu";
+    static final String REPORT_HOST = "https://rgd.mcw.edu";
 
     /**
      * Runs findGenesUpForReview().   Available from the shell.
@@ -65,9 +72,12 @@ public class NomenclatureManager {
         geneDAO.updateGene(gene);
 
         List<Gene> alleleList = geneDAO.getVariantFromGene(rgdId);
+        StringBuilder renamedAlleles = new StringBuilder();
         for (Gene variant : alleleList) {
             String variantName = variant.getName();
             String variantSymbol = variant.getSymbol();
+            String oldVariantName = variantName;
+            String oldVariantSymbol = variantSymbol;
             if (variant.getType().equals("allele")) {
                 String patternStr = "<i>";
                 Pattern pattern = Pattern.compile(patternStr);
@@ -91,6 +101,13 @@ public class NomenclatureManager {
             variant.setSymbol(variantSymbol);
             variant.setName(variantName);
             geneDAO.updateGene(variant);
+
+            renamedAlleles.append("\n  ").append(variant.getType()).append(" RGD:").append(variant.getRgdId())
+                    .append("  ").append(REPORT_HOST).append("/rgdweb/report/gene/main.html?id=").append(variant.getRgdId())
+                    .append("\n    symbol: ").append(oldVariantSymbol).append("  ->  ").append(variantSymbol)
+                    .append("\n    name:   ").append(oldVariantName).append("  ->  ").append(variantName)
+                    .append("\n");
+            appendStrains(renamedAlleles, variant.getRgdId());
         }
 
         List l = new ArrayList();
@@ -128,7 +145,53 @@ public class NomenclatureManager {
         event.setRgdId(rgdId);
         event.setOriginalRGDId(rgdId);
         nomenDAO.createNomenEvent(event);
-        
+
+        sendRenameNotice(rgdId, oldSymbol, oldName, symbol, name, renamedAlleles);
+    }
+
+    /**
+     * lists the strains associated with the given object
+     */
+    void appendStrains(StringBuilder buf, int rgdId) throws Exception {
+        for (Strain strain : strainDAO.getAssociatedStrains(rgdId)) {
+            buf.append("    strain RGD:").append(strain.getRgdId()).append("  ").append(strain.getSymbol())
+                    .append("  ").append(REPORT_HOST).append("/rgdweb/report/strain/main.html?id=").append(strain.getRgdId())
+                    .append("\n");
+        }
+    }
+
+    /**
+     * Emails curators when the gene change renamed alleles or the gene has associated strains:
+     * those allele and strain records may describe the gene by its old name.
+     * The nomenclature change is already saved, so a failure here is only logged.
+     */
+    void sendRenameNotice(int rgdId, String oldSymbol, String oldName, String symbol, String name, StringBuilder renamedAlleles) {
+        try {
+            StringBuilder geneStrains = new StringBuilder();
+            appendStrains(geneStrains, rgdId);
+            if (renamedAlleles.length() == 0 && geneStrains.length() == 0) {
+                return;
+            }
+
+            StringBuilder msg = new StringBuilder();
+            msg.append("The nomenclature tool approved a change to gene RGD:").append(rgdId)
+               .append("  ").append(REPORT_HOST).append("/rgdweb/report/gene/main.html?id=").append(rgdId)
+               .append("\n  symbol: ").append(oldSymbol).append("  ->  ").append(symbol)
+               .append("\n  name:   ").append(oldName).append("  ->  ").append(name)
+               .append("\n");
+            if (geneStrains.length() > 0) {
+                msg.append("\nStrains associated with the gene:\n").append(geneStrains);
+            }
+            if (renamedAlleles.length() > 0) {
+                msg.append("\nAlleles and splices renamed to match, with their associated strains:\n").append(renamedAlleles);
+            }
+            msg.append("\nPlease review the allele and strain descriptions for the old gene symbol and name.\n");
+
+            MyRGDLookupController.send(RENAME_NOTICE_EMAIL,
+                    "Nomenclature change: " + oldSymbol + " -> " + symbol + " (alleles/strains to review)", msg.toString());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     /**
