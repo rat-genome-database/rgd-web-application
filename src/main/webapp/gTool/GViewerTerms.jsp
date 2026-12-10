@@ -96,8 +96,10 @@ table.sortable tbody tr[data-symbol]:hover {
 
           <td class="objtag_<%=objectType%>" style="color:white;" title="<%=objectType%>"><%=objectType.substring(0,1).toUpperCase() + objectType.substring(1)%></td>
           <td><a href="<%=link%>" target="_blank" rel="noopener"><%=symbol%></a></td>
-          <td><%=chromosome==null?"":chromosome%></td>
-          <td><%=position==null?"":position%></td>
+          <%-- Chromosome and Position both sort by chromosome then start position --%>
+          <% long posKey = GViewerBean.positionSortKey(chromosome, position); %>
+          <td sorttable_customkey="<%=posKey%>"><%=chromosome==null?"":chromosome%></td>
+          <td sorttable_customkey="<%=posKey%>"><%=position==null?"":position%></td>
           <%
             for( int termIndex=0; termIndex<bean.getTerms().length; termIndex++ ) {
           %>
