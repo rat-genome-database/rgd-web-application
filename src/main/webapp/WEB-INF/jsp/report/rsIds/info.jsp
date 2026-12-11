@@ -62,7 +62,12 @@
             <% } %>
         </div>
 
-        <% if (isGene){%>
+        <%-- Gene-scoped only. Both actions take the whole span at once: Variant Visualizer is
+             opened by gene symbol, and the download (downloadVariants.jsp) loads every variant
+             in the span unpaged and then runs two more queries per variant. A QTL's span can
+             hold millions of variants, so neither is offered there; the per-row Visualize
+             link below still is. --%>
+        <% if (isGene && !isQtl){%>
         <div class="variantSummaryActions">
             <% if (speciesType != SpeciesType.CHINCHILLA && speciesType != SpeciesType.BONOBO && speciesType != SpeciesType.NAKED_MOLE_RAT ){ %>
             <a class="rgd-action" title="open every variant of this gene in Variant Visualizer"
@@ -402,11 +407,13 @@
     function download(){
         downloadVue.downloadVars();
     }
-    function goBack() {window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&p=<%=curPage-1%>';}
-    function goForward() {window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&p=<%=curPage+1%>';}
+    // locType rides along so moving between batches keeps the Exon/Intron filter; without it
+    // every batch change dropped back to All.
+    function goBack() {window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&locType=<%=locType%>&p=<%=curPage-1%>';}
+    function goForward() {window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&locType=<%=locType%>&p=<%=curPage+1%>';}
     function pageChange() {
         var d = document.getElementById("pageChanger").value;
-        window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&p='+d;
+        window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&locType=<%=locType%>&p='+d;
     }
 
     var rad = document.getElementById('locationChange');

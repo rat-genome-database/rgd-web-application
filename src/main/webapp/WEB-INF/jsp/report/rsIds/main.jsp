@@ -19,7 +19,11 @@
     catch (Exception ignore){
         sym = "";
     }
+    // isGene predates the QTL-scoped request and means "scoped to an object's span" - it is
+    // true for ?qtlId= as well as ?geneId=. isQtl tells the two apart where the page has to:
+    // labels, and the gene-only actions in info.jsp.
     boolean isGene = false;
+    boolean isQtl = "qtl".equals(request.getAttribute("scope"));
     if (sym.isEmpty()){
          displayName = request.getParameter("id");
          symbol = displayName;
@@ -66,7 +70,8 @@
             // isGene is set above off the "symbol" request attribute, which only the geneId
             // branch of CNVariantsRsIdController sets. The other branch that reaches this page
             // is a lookup by rs ID, where there is no owning object to name.
-            heroEyebrow = isGene ? "Gene Variants" : "Variants";
+            // The qtlId branch sets "symbol" too, so isGene is true there; isQtl names it.
+            heroEyebrow = isQtl ? "QTL Variants" : isGene ? "Gene Variants" : "Variants";
             heroTitle = displayName;
             heroSpeciesKey = speciesType;
             heroIcon = "fa-dot-circle-o";
