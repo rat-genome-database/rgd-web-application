@@ -97,10 +97,6 @@
         margin-right: 6px;
         white-space: nowrap;
     }
-    .dist-filters-none {
-        color: #e2e8f0;
-        font-style: italic;
-    }
     .dist-instructions {
         background: #e8f4fc;
         border-left: 4px solid #3a7aba;
@@ -130,18 +126,18 @@
         Click any cell to view detailed variant information for that region.
     </div>
 
-    <%-- Reached by URL, so the filters behind these counts are otherwise invisible. --%>
-    <% List<String> appliedFilters = FilterSummary.of(req); %>
+    <%-- Reached by URL, so the filters behind these counts are otherwise invisible.
+         Nothing is shown when the filters are all at their defaults: there would be
+         nothing to report, and the counts are simply every variant in the region. --%>
+    <% List<String> appliedFilters = FilterSummary.of(req);
+       if (!appliedFilters.isEmpty()) { %>
     <div class="dist-filters">
         <span class="dist-filters-title">Filters applied:</span>
-        <% if (appliedFilters.isEmpty()) { %>
-            <span class="dist-filters-none">none &mdash; all variants in the region are included</span>
-        <% } else {
-               for (String filter : appliedFilters) { %>
+        <% for (String filter : appliedFilters) { %>
             <span class="dist-filter-chip"><%=filter%></span>
-        <%     }
-           } %>
+        <% } %>
     </div>
+    <% } %>
 
 
     <% if (req.getParameter("geneList").equals("")) { %>
