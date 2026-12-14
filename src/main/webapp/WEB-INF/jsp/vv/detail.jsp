@@ -126,7 +126,13 @@
                         <% } else { %>
                         <td class="carpeLabel" width=150>Source:</td>
                         <% } %>
-                        <td><%=sample.getAnalysisName()%></td>
+                        <%-- Linked to the strain report, in a new tab: this page is a
+                             740x400 dhtmlwindow popup, far too small to navigate in.
+                             ClinVar sources are not strains, and a sample can carry no
+                             strain RGD ID, so both stay as plain text. --%>
+                        <td><% if (!isClinVar && sample.getStrainRgdId() > 0) { %><a
+                                href="/rgdweb/report/strain/main.html?id=<%=sample.getStrainRgdId()%>"
+                                target="_blank" title="Strain report for <%=sample.getAnalysisName()%>"><%=sample.getAnalysisName()%></a><% } else { %><%=sample.getAnalysisName()%><% } %></td>
                     </tr>
                     <tr>
                         <td class="carpeLabel">Assembly:</td><td><%=MapManager.getInstance().getMap(sample.getMapKey()).getName()%></td>
@@ -319,14 +325,17 @@
                                 <table border="0" width="100%" style="border:  5px solid #D8D8DB; background-color:white; color:#053867;font-size:12px;">
                                     <% try {
                                        List<Gene> genes= xDao.getGenesByXdbId(1,tr.getAminoAcidVariant().getTranscriptSymbol());
-                                        Optional<String> gene = genes.stream()
+                                        // the Gene itself, not just its symbol, so the gene report can be linked by RGD ID
+                                        Optional<Gene> gene = genes.stream()
                                                 .filter(g -> !g.getType().equalsIgnoreCase("allele"))
-                                                .map(Gene::getSymbol)
                                                 .findFirst();
 //                                        String geneSymbol=  xDao.getGenesByXdbId(1,tr.getAminoAcidVariant().getTranscriptSymbol()).get(0).getSymbol();
                                     %>
                                     <tr>
-                                        <td class="carpeLabel" width=200>Gene Symbol:</td><td width=70%><%= gene.orElse("")%></td>
+                                        <td class="carpeLabel" width=200>Gene Symbol:</td>
+                                        <td width=70%><% if (gene.isPresent() && gene.get().getRgdId() > 0) { %><a
+                                                href="/rgdweb/report/gene/main.html?id=<%=gene.get().getRgdId()%>"
+                                                target="_blank" title="Gene report for <%=gene.get().getSymbol()%>"><%=gene.get().getSymbol()%></a><% } else { %><%=gene.map(Gene::getSymbol).orElse("")%><% } %></td>
                                     </tr>
                                     <% } catch (Exception e) { %>
 
