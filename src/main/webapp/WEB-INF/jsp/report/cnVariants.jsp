@@ -4,8 +4,14 @@
 </script>
 <%
     edu.mcw.rgd.dao.impl.variants.VariantDAO vdao = new edu.mcw.rgd.dao.impl.variants.VariantDAO();
-    final MapManager mm = MapManager.getInstance();
-    Map activeMap = mm.getReferenceAssembly(obj.getSpeciesTypeKey());
+    // Shared by the gene and QTL reports. Both types are written out in full: the QTL report
+    // does not import MapManager, and a bare "Map" is ambiguous on any page that has both
+    // edu.mcw.rgd.datamodel.* and java.util.* in scope.
+    final edu.mcw.rgd.process.mapping.MapManager mm = edu.mcw.rgd.process.mapping.MapManager.getInstance();
+    edu.mcw.rgd.datamodel.Map activeMap = mm.getReferenceAssembly(obj.getSpeciesTypeKey());
+    // The list page is scoped by ?geneId= or ?qtlId= (see CNVariantsRsIdController); objectType
+    // is the string each report's main.jsp declares for itself.
+    String cnVariantsIdParam = "qtl".equals(objectType) ? "qtlId" : "geneId";
     MapData map = null;
     List<MapData> mapData = mapDAO.getMapData(obj.getRgdId());
     for (MapData m : mapData){
@@ -36,7 +42,7 @@
          it is keyboard reachable, it middle-clicks, and it takes its look from the report
          skin rather than from the copy of the homepage's stylesheet that used to sit at the
          foot of this file. The count leads, because that is what a reader comes here for. --%>
-    <a class="rgd-variant-cta" href="/rgdweb/report/rsId/main.html?geneId=<%=rgdId.getRgdId()%>">
+    <a class="rgd-variant-cta" href="/rgdweb/report/rsId/main.html?<%=cnVariantsIdParam%>=<%=obj.getRgdId()%>">
         <img class="rgd-variant-cta-thumb" src="/rgdweb/common/images/variantPage.png"
              alt="" aria-hidden="true"/>
         <span class="rgd-variant-cta-text">

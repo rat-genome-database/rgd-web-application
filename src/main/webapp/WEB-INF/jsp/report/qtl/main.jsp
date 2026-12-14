@@ -36,7 +36,6 @@
     if (mapDataList.size() > 0) {
         md = mapDataList.get(0);
     }
-    boolean peakRs = Utils.isStringEmpty(obj.getPeakRsId());
     boolean isGwas = obj.getSymbol().startsWith("GWAS");
     String rsId = obj.getPeakRsId();
 %>
@@ -162,9 +161,11 @@
 
 %>
             <%@ include file="../genesInRegion.jsp"%>
-            <%if (peakRs){%>
-            <%@ include file="../markersInRegion.jsp"%>
-            <%}%>
+            <%-- "Markers in Region" (../markersInRegion.jsp) used to be included here. It is
+                 replaced by the same Variants card the gene report has: a count of the variants
+                 inside the QTL's span on the reference assembly, linking to the variant list
+                 scoped by ?qtlId=. --%>
+            <%@ include file="../cnVariants.jsp"%>
             <%@ include file="markers.jsp"%>
             <%@ include file="../qtlsInRegion.jsp"%>
             <%@ include file="../relatedStrains.jsp"%>

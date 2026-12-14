@@ -69,6 +69,51 @@
     input[type=number] {
         -moz-appearance: textfield;
     }
+
+    /* RGDD-2409: each experimental condition (XCO) is its own bordered block,
+       with a bold title bar and alternating shading */
+    .condition {
+        border: 1px solid #9bb3cc;
+        border-top: 4px solid #24609c;
+        border-radius: 4px;
+        margin: 0 0 20px 0;
+        background-color: #ffffff;
+        overflow-x: auto;
+    }
+    .condition.condition-alt {
+        background-color: #eaf1f8;
+    }
+    .condition table.table {
+        margin-bottom: 0;
+        background-color: transparent;
+    }
+    .condition table.table-striped tbody tr:nth-of-type(odd) {
+        background-color: transparent;
+    }
+    .condition table.table td {
+        border-top: none;
+        vertical-align: middle;
+    }
+    .condition tr.condition-head td {
+        background-color: rgba(36, 96, 156, 0.12);
+        border-bottom: 2px solid #24609c;
+    }
+    .condition td.condition-title {
+        font-size: 16px;
+        font-weight: bold;
+        color: #24609c;
+        white-space: nowrap;
+    }
+    .condition tr.condition-head label {
+        font-weight: bold;
+        margin-bottom: 0;
+    }
+    .condition tr.condition-labels td {
+        font-size: 12px;
+        font-weight: bold;
+        color: #444444;
+        padding-bottom: 0;
+    }
 </style>
 
 <%
@@ -715,8 +760,8 @@ if (tissueMap.isEmpty()){ %>
             <div id="condition<%=xcoCnt%>" class="condition">
                 <table class="table table-striped">
                     <tr></tr>
-                <tr>
-                    <td>
+                <tr class="condition-head">
+                    <td class="condition-title">
                         Experimental Condition <%=xcoCnt+1%>
                     </td>
                     <td>
@@ -735,7 +780,7 @@ if (tissueMap.isEmpty()){ %>
                     <td></td>
                     <td></td>
                 </tr>
-                <tr>
+                <tr class="condition-labels">
                     <td>Min Value</td>
                     <td>Max Value</td>
                     <td>Unit</td>
@@ -782,11 +827,11 @@ if (tissueMap.isEmpty()){ %>
                 <% xcoCnt++; } %>
 
             <% for (int i = xcoCnt; i < 15; i++) { %>
-                <div id="condition<%=i%>" style="display:none;"class="condition">
+                <div id="condition<%=i%>" style="display:none;" class="condition<%=i%2==1 ? " condition-alt" : ""%>">
                     <table class="table table-striped">
                         <tr></tr>
-                        <tr>
-                            <td>
+                        <tr class="condition-head">
+                            <td class="condition-title">
                                 Experimental Condition <%=i+1%>
                             </td>
                             <td>
@@ -809,7 +854,7 @@ if (tissueMap.isEmpty()){ %>
                             <td></td>
                             <td></td>
                         </tr>
-                        <tr>
+                        <tr class="condition-labels">
                             <td>Min Value</td>
                             <td>Max Value</td>
                             <td>Units</td>
