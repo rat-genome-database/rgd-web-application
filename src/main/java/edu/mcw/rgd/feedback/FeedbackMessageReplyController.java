@@ -1,6 +1,5 @@
 package edu.mcw.rgd.feedback;
 
-import edu.mcw.rgd.dao.impl.RgdFbCurationDAO;
 import edu.mcw.rgd.dao.impl.RgdFbDAO;
 import edu.mcw.rgd.datamodel.FBAnswer;
 import edu.mcw.rgd.datamodel.FBPerson;
@@ -46,7 +45,7 @@ public class FeedbackMessageReplyController implements Controller {
 
     public ModelAndView handleRequest(HttpServletRequest request, HttpServletResponse response) throws Exception {
 
-        RgdFbDAO dao = new RgdFbCurationDAO(); // the curation tool works on data source rgd_fb_prod
+        RgdFbDAO dao = new RgdFbDAO();
 
         if( "addCurator".equals(request.getParameter("act")) ) {
             if( !"POST".equalsIgnoreCase(request.getMethod()) ) {
