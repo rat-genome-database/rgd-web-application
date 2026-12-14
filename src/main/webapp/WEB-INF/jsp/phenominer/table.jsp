@@ -129,13 +129,20 @@
 
         <c:if test="${fn:length(conditionOptions)>0}">
             <div id="excludeConditions">
-                <strong style="color:black">Exclude Conditions:</strong>
+                <strong style="color:red">Exclude Conditions:</strong>
+                <span class="excludeConditionsHint">tick a condition to drop its records from the table and graph.
+                    Greyed out conditions are not in the current results, either because they were excluded
+                    or because a filter removed them.</span>
                 <div class="excludeConditionsBlock">
                     <c:forEach items="${conditionOptions}" var="condition">
-                        <label class="excludeConditionLabel">
+                        <c:set var="isExcluded" value="${excludedConditions.contains(condition)}"/>
+                        <c:set var="isActive" value="${activeConditions.contains(condition)}"/>
+                        <label class="excludeConditionLabel ${isExcluded ? 'excluded' : (isActive ? '' : 'unavailable')}"
+                               title="${isExcluded ? 'Excluded - untick to put it back' : (isActive ? '' : 'No records with this condition in the current results')}">
                             <input type="checkbox" class="excludeConditionInput" form="phenominerReportForm"
                                    name="excludeXcoTerm" value="${condition}"
-                                   <c:if test="${excludedConditions.contains(condition)}">checked</c:if>>&nbsp;${condition}
+                                   <c:if test="${isExcluded}">checked</c:if>
+                                   <c:if test="${!isExcluded and !isActive}">disabled data-unavailable="true"</c:if>>&nbsp;${condition}
                         </label>
                     </c:forEach>
                 </div>
@@ -188,6 +195,10 @@
         padding: 5px;
         margin-top: 5px;
     }
+    .excludeConditionsHint {
+        color: #555;
+        font-size: 12px;
+    }
     .excludeConditionLabel {
         display: inline-block;
         font-weight: normal;
@@ -195,8 +206,24 @@
         margin: 0 12px 4px 0;
         white-space: nowrap;
     }
+    /* the user's own exclusions: a plain tick, in bold */
+    .excludeConditionLabel.excluded {
+        font-weight: bold;
+    }
+    /* taken out by an exclusion or a filter: greyed, crossed out, not clickable */
+    .excludeConditionLabel.unavailable {
+        color: #999;
+        text-decoration: line-through;
+        cursor: default;
+    }
 </style>
 <script>
+    // A dash rather than an empty box says "not available" instead of "not chosen",
+    // leaving a real tick to mean only the conditions the user excluded themselves.
+    $(".excludeConditionInput[data-unavailable]").each(function () {
+        this.indeterminate = true;
+    });
+
     // Ticking a condition re-runs the search with that condition dropped from the hits
     // (the sidebar form carries the checkboxes through its form="phenominerReportForm").
     $(".excludeConditionInput").on("change", function () {

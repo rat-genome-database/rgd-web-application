@@ -83,6 +83,16 @@ public class PhenominerService {
     }
 
     public Query boolQuery(HttpRequestFacade req, Map<String, String> filterMap) {
+        return boolQuery(req, filterMap, true);
+    }
+
+    /**
+     * @param applyExclusions false builds the same query without the "Exclude Conditions"
+     *                        mustNot, which is how the full condition list is obtained:
+     *                        a condition the user excluded has to stay listed so it can be
+     *                        put back, and so do the ones its exclusion took out with it.
+     */
+    public Query boolQuery(HttpRequestFacade req, Map<String, String> filterMap, boolean applyExclusions) {
         BoolQuery.Builder b = new BoolQuery.Builder();
         b.must(this.getDisMaxQuery(req));
         Map<String, List<String>> termsMap = getSegregatedTerms(req);
@@ -116,7 +126,7 @@ public class PhenominerService {
 
         // Conditions ticked in the "Exclude Conditions" group above the results table are
         // dropped from the hits, and therefore from the table, the chart and the counts.
-        List<String> excludedConditions = getExcludedConditions(req);
+        List<String> excludedConditions = applyExclusions ? getExcludedConditions(req) : List.of();
         if (!excludedConditions.isEmpty()) {
             b.mustNot(termsFilterStr("xcoTerm.keyword", excludedConditions));
         }
@@ -137,6 +147,38 @@ public class PhenominerService {
             }
         }
         return excluded;
+    }
+
+
+    /**
+     * Every condition this query can produce, ignoring both the sidebar filters and the
+     * exclusions. The "Exclude Conditions" group lists these so that a condition the
+     * current filters or exclusions have taken out of the results stays on the page,
+     * greyed out, instead of silently disappearing.
+     */
+    public List<String> getAllConditions(HttpRequestFacade req) throws IOException, VVException {
+        Query query = this.boolQuery(req, null, false);
+        Aggregation agg = Aggregation.of(a -> a
+                .terms(t -> t.field("xcoTerm.keyword").size(1000)
+                        .order(List.of(NamedValue.of("_key", SortOrder.Asc)))));
+        ElasticsearchClient client = ClientInit.getClient();
+        SearchResponse<Map> sr = client.search(s -> s
+                        .index(phenominerIndex)
+                        .size(0)
+                        .query(query)
+                        .aggregations("xcoTerm", agg),
+                Map.class);
+        List<String> conditions = new ArrayList<>();
+        StringTermsAggregate xcoAggs = optSterms(sr.aggregations(), "xcoTerm");
+        if (xcoAggs != null) {
+            for (StringTermsBucket bkt : xcoAggs.buckets().array()) {
+                String key = bkt.key().stringValue().trim();
+                if (!key.isEmpty()) {
+                    conditions.add(key);
+                }
+            }
+        }
+        return conditions;
     }
 
     public Map<String, List<String>> getSegregatedTerms(HttpRequestFacade req) {
