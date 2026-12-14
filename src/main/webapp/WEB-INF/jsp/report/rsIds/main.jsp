@@ -19,7 +19,11 @@
     catch (Exception ignore){
         sym = "";
     }
+    // isGene predates the QTL-scoped request and means "scoped to an object's span" - it is
+    // true for ?qtlId= as well as ?geneId=. isQtl tells the two apart for the gene-only
+    // actions in info.jsp.
     boolean isGene = false;
+    boolean isQtl = "qtl".equals(request.getAttribute("scope"));
     if (sym.isEmpty()){
          displayName = request.getParameter("id");
          symbol = displayName;

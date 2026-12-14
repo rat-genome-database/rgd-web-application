@@ -33,6 +33,13 @@
             <%=symbol%> has <%=totalSize%> RGD Records -&nbsp;<%=SpeciesType.getTaxonomicName(speciesType)%></td>
         <td width="63%"></td>
         <% if (isGene){%>
+        <%-- Download all and the "View all Variants in Variant Visualizer" link below are
+             gene-scoped only. Both take the whole span at once: the download
+             (downloadVariants.jsp) loads every variant in the span unpaged and then runs two
+             more queries per variant, and Variant Visualizer is opened by gene symbol. A QTL's
+             span can hold millions of variants, so neither is offered there; the per-row
+             Visualize link in the table still is. --%>
+        <% if (!isQtl){%>
         <td align="center">
             <form id="downloadVue">
                 <input type="hidden" id="start" value=""/>
@@ -44,12 +51,13 @@
                 <br><label style="cursor: pointer;" v-on:click="downloadVars"><u>Download all</u></label>
             </form>
         </td>
+        <% } %>
     </tr>
     <tr>
         <td>Assembly:&nbsp;<a href='<%=SpeciesType.getNCBIAssemblyDescriptionForSpecies(map.getSpeciesTypeKey())%>'><%=map.getName()%></a></td>
     </tr>
     <% } %>
-    <% if (isGene){
+    <% if (isGene && !isQtl){
         if (speciesType != SpeciesType.CHINCHILLA && speciesType != SpeciesType.BONOBO && speciesType != SpeciesType.NAKED_MOLE_RAT ){ %>
     <tr>
         <td><b>
@@ -275,11 +283,13 @@
     function download(){
         downloadVue.downloadVars();
     }
-    function goBack() {window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&p=<%=curPage-1%>';}
-    function goForward() {window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&p=<%=curPage+1%>';}
+    // locType rides along so moving between pages keeps the Exon/Intron filter; without it
+    // every page change dropped back to All.
+    function goBack() {window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&locType=<%=locType%>&p=<%=curPage-1%>';}
+    function goForward() {window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&locType=<%=locType%>&p=<%=curPage+1%>';}
     function pageChange() {
         var d = document.getElementById("pageChanger").value;
-        window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&p='+d;
+        window.location.href = '/rgdweb/report/rsId/main.html?<%=paramId%>=<%=objRgdId%>&locType=<%=locType%>&p='+d;
     }
 
     var rad = document.getElementById('locationChange');
