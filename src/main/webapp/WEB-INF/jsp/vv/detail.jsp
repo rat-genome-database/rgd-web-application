@@ -31,11 +31,6 @@
     VariantDAO dao = new VariantDAO();
     boolean isList = false;
 
-    // PATIENT_ID values of the EVA (European Variation Archive) patients, one per assembly:
-    // 14=rat Rnor_6.0, 15=rat Rnor_5.0, 16=mouse GRCm38, 17=pig 10.2, 18=pig 11.1, 19=dog CanFam3.1,
-    // 20=green monkey, 21=rat mRatBN7.2, 22=mouse GRCm39, 23=dog ROS_Cfam_1.0, 24=rat GRCr8
-    final Set<Integer> EVA_PATIENT_IDS = new HashSet<>(Arrays.asList(14,15,16,17,18,19,20,21,22,23,24));
-
 //    VariantMapData vmd = dao.getVariant(Integer.parseInt(vid));
     List<SearchResult> searchResults = (List<SearchResult>) request.getAttribute("searchResults");
     XdbIdDAO xDao = new XdbIdDAO();
@@ -74,9 +69,6 @@
             if (!varRgdIds.contains(result.getVariant().getId())){
             Sample sample = SampleManager.getInstance().getSampleName(result.getVariant().getSampleId());
             boolean isClinVar = sample.getMapKey()==17 || sample.getMapKey()==38;
-            // EVA samples carry no read level data, so read depth/variant read counts are meaningless for them.
-            // Every EVA sample belongs to one of the PATIENT rows whose IDENTIFIER is 'EVA' (one per assembly).
-            boolean isEva = EVA_PATIENT_IDS.contains(sample.getPatientId());
             VariantMapData vmd = dao.getVariant((int)result.getVariant().getId());
             varRgdIds.add(vmd.getId());
 //            System.out.println(vmd.getId());
@@ -134,7 +126,13 @@
                         <% } else { %>
                         <td class="carpeLabel" width=150>Source:</td>
                         <% } %>
-                        <td><%=sample.getAnalysisName()%></td>
+                        <%-- Linked to the strain report, in a new tab: this page is a
+                             740x400 dhtmlwindow popup, far too small to navigate in.
+                             ClinVar sources are not strains, and a sample can carry no
+                             strain RGD ID, so both stay as plain text. --%>
+                        <td><% if (!isClinVar && sample.getStrainRgdId() > 0) { %><a
+                                href="/rgdweb/report/strain/main.html?id=<%=sample.getStrainRgdId()%>"
+                                target="_blank" title="Strain report for <%=sample.getAnalysisName()%>"><%=sample.getAnalysisName()%></a><% } else { %><%=sample.getAnalysisName()%><% } %></td>
                     </tr>
                     <tr>
                         <td class="carpeLabel">Assembly:</td><td><%=MapManager.getInstance().getMap(sample.getMapKey()).getName()%></td>
@@ -207,7 +205,7 @@
                         <% } %>
                     </tr>
 
-                    <% if( !isClinVar && !isEva ) { %>
+                    <% if( !isClinVar ) { %>
                     <tr>
                         <td class="carpeLabel" style="color:#053867;">Total Depth:</td>
                         <td><%=result.getVariant().getDepth()>0 ? result.getVariant().getDepth() : "n/a"%></td>
@@ -233,7 +231,7 @@
                     <tr>
                         <td class="carpeLabel" style="color:#053867;">Total Variant Reads:</td><td><%=numAlleles%></td>
                     </tr>
-                    <% } else if(isClinVar && sample.getMapKey()!=17){
+                    <% } else if(sample.getMapKey()!=17){
                     if(result!=null && result.getClinvarInfo()!=null && result.getClinvarInfo().getClinicalSignificance()!=null){%>
                     <tr><td class="carpeLabel" style="color:#053867;">Clinical Significance:</td><td><%=result.getClinvarInfo().getClinicalSignificance()%></td>
                     </tr>
@@ -327,14 +325,17 @@
                                 <table border="0" width="100%" style="border:  5px solid #D8D8DB; background-color:white; color:#053867;font-size:12px;">
                                     <% try {
                                        List<Gene> genes= xDao.getGenesByXdbId(1,tr.getAminoAcidVariant().getTranscriptSymbol());
-                                        Optional<String> gene = genes.stream()
+                                        // the Gene itself, not just its symbol, so the gene report can be linked by RGD ID
+                                        Optional<Gene> gene = genes.stream()
                                                 .filter(g -> !g.getType().equalsIgnoreCase("allele"))
-                                                .map(Gene::getSymbol)
                                                 .findFirst();
 //                                        String geneSymbol=  xDao.getGenesByXdbId(1,tr.getAminoAcidVariant().getTranscriptSymbol()).get(0).getSymbol();
                                     %>
                                     <tr>
-                                        <td class="carpeLabel" width=200>Gene Symbol:</td><td width=70%><%= gene.orElse("")%></td>
+                                        <td class="carpeLabel" width=200>Gene Symbol:</td>
+                                        <td width=70%><% if (gene.isPresent() && gene.get().getRgdId() > 0) { %><a
+                                                href="/rgdweb/report/gene/main.html?id=<%=gene.get().getRgdId()%>"
+                                                target="_blank" title="Gene report for <%=gene.get().getSymbol()%>"><%=gene.get().getSymbol()%></a><% } else { %><%=gene.map(Gene::getSymbol).orElse("")%><% } %></td>
                                     </tr>
                                     <% } catch (Exception e) { %>
 
