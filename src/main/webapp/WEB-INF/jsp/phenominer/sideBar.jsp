@@ -158,6 +158,15 @@
 
 
     }
+    /* a condition excluded above the results table: still listed here, but not a filter */
+    .excludedConditionFilterLabel {
+        color: #888;
+        text-decoration: line-through;
+    }
+    .excludedConditionFilterNote {
+        color: #aaa;
+        font-style: italic;
+    }
 </style>
 
 <div class="filterOptions" id="filterClose">
@@ -336,7 +345,16 @@
                                         <c:if test="${xcoBkt.key!=''}">
                                         <tr>
                                             <td>
-                                                <input class="formCheckInput" name="xcoTerm"  type="checkbox" value="${xcoBkt.key}" >&nbsp;${xcoBkt.key}&nbsp;&nbsp;(${xcoBkt.docCount})
+                                                <c:choose>
+                                                    <%-- excluded above the results table: still listed, but nothing to filter on --%>
+                                                    <c:when test="${excludedConditions.contains(xcoBkt.key)}">
+                                                        <input type="checkbox" class="excludedConditionFilter" disabled
+                                                               title="Excluded in &quot;Exclude Conditions&quot; above the results table - untick it there to bring it back">&nbsp;<span class="excludedConditionFilterLabel">${xcoBkt.key}</span>&nbsp;&nbsp;<span class="excludedConditionFilterNote">(excluded)</span>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <input class="formCheckInput" name="xcoTerm"  type="checkbox" value="${xcoBkt.key}" >&nbsp;${xcoBkt.key}&nbsp;&nbsp;(${xcoBkt.docCount})
+                                                    </c:otherwise>
+                                                </c:choose>
                                             </td>
                                         </tr>
                                         </c:if>
@@ -417,6 +435,10 @@
 </div>
 <script>
     setTimeout(openNav,1000);
+    // a dash, not an empty box: these conditions are not available to filter on
+    $(".excludedConditionFilter").each(function () {
+        this.indeterminate = true;
+    });
     $(".formCheckInput").on("change",function () {
         if (!$(this).is(":checked")) {
             $('#unchecked').val($(this).val());
