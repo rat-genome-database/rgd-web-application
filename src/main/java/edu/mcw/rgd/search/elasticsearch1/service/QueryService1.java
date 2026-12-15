@@ -56,38 +56,6 @@ public class QueryService1 {
     private static final int MEDIUM_AGG_SIZE = 200;
     private static final int ASSEMBLY_AGG_SIZE = 100;
 
-    /**
-     * The _source fields the result tables actually read, so a page of hits does not carry the
-     * whole document back for every row.
-     *
-     * At 50 rows the difference is not worth noticing; at the 1000 the page size selector offers
-     * it is 1000 full documents serialized by Elasticsearch, pushed over the wire and turned into
-     * Maps by SearchService.getResultsMap(), when the JSPs read about two dozen fields.
-     *
-     * This is the complete set of keys the result tables look up - every sourceMap.get("...") under
-     * jsp/search/elasticsearch/elasticsearch1/, plus the four mapDataList entries mapDetails.jsp
-     * reads and the fields PhenominerSearchController and ElasticSearchController read off hit 0
-     * when they redirect a single result. A field added to a result table has to be added here too,
-     * or it comes back null and the column renders empty.
-     */
-    private static final List<String> SOURCE_INCLUDES = List.of(
-            // identity, and what every table builds its report link from
-            "term_acc", "category", "subcat", "species", "symbol", "name", "term", "title",
-            // gene, qtl, strain, sslp, promoter, cell line
-            "rsId", "annotationsCount", "pathwayDiagUrl", "strainsCrossed",
-            "sampleExists", "experimentRecordCount",
-            // ontology
-            "annotationsMatrix", "termAnnotsCount", "childTermsAnnotsCount",
-            // reference
-            "author", "citation",
-            // expression study
-            "geoSeriesAcc", "xdbIdentifiers",
-            // variant
-            "refNuc", "varNuc", "variantCategory",
-            // mapDetails.jsp reads only these four out of each mapDataList entry
-            "mapDataList.map", "mapDataList.chromosome", "mapDataList.startPos", "mapDataList.stopPos"
-    );
-
     private static final List<String> SEARCH_PRIMARY_FIELDS = Arrays.asList("name", "symbol");
     private static final List<String> AGG_FIELDS = Arrays.asList("species", "category", "type", "trait", "assembly");
     private static final Set<String> SPECIES_SET = Set.of("rat", "human", "mouse", "bonobo", "squirrel", "dog", "chinchilla");
@@ -103,10 +71,7 @@ public class QueryService1 {
         List<SortOptions> sort = (sb != null) ? buildSort(sb) : Collections.emptyList();
         Map<String, Aggregation> aggs = (sb != null && !sb.isPage()) ? buildAggregations() : Collections.emptyMap();
         Query postFilter = (sb != null) ? buildPostFilter(sb) : null;
-        // highlights.jsp is the only thing that reads these, and it is only included when the site
-        // is not production - so on production Elasticsearch was analyzing every field of every hit
-        // to build fragments that were then thrown away.
-        Highlight highlight = (sb != null && !RgdContext.isProduction()) ? buildHighlights() : null;
+        Highlight highlight = (sb != null) ? buildHighlights() : null;
         int from = (sb != null) ? sb.getFrom() : 0;
         int size = (sb != null) ? sb.getSize() : 10;
 
@@ -114,11 +79,6 @@ public class QueryService1 {
         return client.search(s -> {
             s.index(RgdContext.getESIndexName("search"))
                     .query(mainQuery)
-                    // without this, Elasticsearch stops counting at 10,000 and the
-                    // reported total is capped, while the aggregation based results
-                    // matrix shows the real (larger) counts
-                    .trackTotalHits(t -> t.enabled(true))
-                    .source(src -> src.filter(f -> f.includes(SOURCE_INCLUDES)))
                     .from(from)
                     .size(size);
             if (!sort.isEmpty()) {
@@ -191,7 +151,7 @@ public class QueryService1 {
     private Query speciesAndCategoryPostFilter(SearchBean sb) {
         BoolQuery.Builder b = new BoolQuery.Builder();
         b.filter(termFilter(SPECIES_KEYWORD, sb.getSpecies()));
-        b.filter(termFilter(CATEGORY_KEYWORD, sb.getCategory()));
+        b.filter(categoryFilter(sb.getCategory()));
 
         if (isNotBlank(sb.getType()) && !"null".equals(sb.getType())) {
             b.filter(termFilter("type.keyword", sb.getType()));
@@ -214,11 +174,11 @@ public class QueryService1 {
         if (!GENERAL.equalsIgnoreCase(category) && isNotBlank(category)) {
             if (ONTOLOGY.equalsIgnoreCase(category) && isNotBlank(sb.getSubCat())) {
                 BoolQuery.Builder b = new BoolQuery.Builder();
-                b.filter(termFilter(CATEGORY_KEYWORD, category));
+                b.filter(categoryFilter(category));
                 b.filter(termFilter("subcat.keyword", sb.getSubCat()));
                 return Query.of(q -> q.bool(b.build()));
             } else {
-                return termFilter(CATEGORY_KEYWORD, category);
+                return categoryFilter(category);
             }
         }
         return null;
@@ -226,6 +186,30 @@ public class QueryService1 {
 
     private Query termFilter(String field, String value) {
         return Query.of(q -> q.term(t -> t.field(field).value(FieldValue.of(value))));
+    }
+
+    /**
+     * A filter on the category, matched whatever case it is written in.
+     *
+     * category.keyword is not analyzed, so a plain term filter on it is byte-exact, and the index
+     * spells these values "Gene", "Variant", "SSLP", "Cell line". Anything that reached this filter
+     * spelled differently matched nothing at all and the search answered "0 results" - which is how
+     * "elasticResults.html?term=3434&category=gene" came to find no genes while "category=Gene"
+     * found one. That URL is not a hypothetical: every link the site builds uses the capitalised
+     * form, so what this protects is a bookmark, a typed url, or anything else outside the site.
+     *
+     * It also closes the same hole inside this class. {@link #VARIANT} is "variant" where the index
+     * says "Variant", so the boosted clause that addBoostedSymbolQuery() builds for a variant
+     * search could never match either - a search that quietly lost its own boosting.
+     *
+     * Case is all this forgives. A plural - "genes" for "Gene" - still matches nothing, and no part
+     * of the site emits one; {@link #CATEGORY_SET} handles plurals, but for the different job of
+     * recognising a category word typed as the search term.
+     */
+    private Query categoryFilter(String category) {
+        return Query.of(q -> q.term(t -> t.field(CATEGORY_KEYWORD)
+                .value(FieldValue.of(category))
+                .caseInsensitive(true)));
     }
 
     private boolean isNotBlank(String str) {
@@ -265,7 +249,7 @@ public class QueryService1 {
     private void addCategoryFilter(BoolQuery.Builder b, SearchBean sb) {
         String category = sb.getCategory();
         if (isNotBlank(category) && !GENERAL.equalsIgnoreCase(category)) {
-            b.filter(termFilter(CATEGORY_KEYWORD, category));
+            b.filter(categoryFilter(category));
         }
     }
 
@@ -379,7 +363,7 @@ public class QueryService1 {
                 final String cat = sb.getCategory();
                 BoolQuery.Builder bb = new BoolQuery.Builder();
                 bb.must(Query.of(q -> q.matchAll(ma -> ma)));
-                bb.must(termFilter(CATEGORY_KEYWORD, cat));
+                bb.must(categoryFilter(cat));
                 queries.add(Query.of(q -> q.bool(bb.build())));
                 return Query.of(q -> q.disMax(DisMaxQuery.of(d -> d.queries(queries))));
             }
@@ -405,7 +389,7 @@ public class QueryService1 {
                 final String t = term;
                 BoolQuery.Builder bb = new BoolQuery.Builder();
                 bb.must(termFilter("synonyms.symbol", t));
-                bb.must(termFilter(CATEGORY_KEYWORD, ONTOLOGY));
+                bb.must(categoryFilter(ONTOLOGY));
                 bb.boost(EXACT_MATCH_BOOST);
                 queries.add(Query.of(q -> q.bool(bb.build())));
                 queries.add(Query.of(q -> q.term(tq -> tq.field("xdbIdentifiers.lc").value(FieldValue.of(t)).boost(EXACT_MATCH_BOOST))));
@@ -432,7 +416,7 @@ public class QueryService1 {
             final String t = term;
             BoolQuery.Builder bb = new BoolQuery.Builder();
             bb.must(termFilter("htmlStrippedSymbol.ngram", t));
-            bb.must(termFilter(CATEGORY_KEYWORD, STRAIN));
+            bb.must(categoryFilter(STRAIN));
             bb.boost(NGRAM_BOOST);
             queries.add(Query.of(q -> q.bool(bb.build())));
         }
@@ -454,7 +438,7 @@ public class QueryService1 {
     private void addBoostedSymbolQuery(List<Query> queries, String term, String categoryValue, float boost) {
         BoolQuery.Builder bb = new BoolQuery.Builder();
         bb.must(termFilter(SYMBOL_FIELD, term));
-        bb.must(termFilter(CATEGORY_KEYWORD, categoryValue));
+        bb.must(categoryFilter(categoryValue));
         bb.boost(boost);
         queries.add(Query.of(q -> q.bool(bb.build())));
     }
@@ -523,13 +507,13 @@ public class QueryService1 {
 
         BoolQuery.Builder b1 = new BoolQuery.Builder();
         b1.must(Query.of(q -> q.matchPhrasePrefix(m -> m.field("symbol").query(term))));
-        b1.must(Query.of(q -> q.term(t -> t.field(CATEGORY_KEYWORD).value(FieldValue.of(category)).caseInsensitive(true))));
+        b1.must(categoryFilter(category));
         b1.boost(boost);
         queries.add(Query.of(q -> q.bool(b1.build())));
 
         BoolQuery.Builder b2 = new BoolQuery.Builder();
         b2.must(Query.of(q -> q.matchPhrasePrefix(m -> m.field("name.symbol").query(term))));
-        b2.must(Query.of(q -> q.term(t -> t.field(CATEGORY_KEYWORD).value(FieldValue.of(category)).caseInsensitive(true))));
+        b2.must(categoryFilter(category));
         b2.boost(boost);
         queries.add(Query.of(q -> q.bool(b2.build())));
     }
@@ -544,14 +528,14 @@ public class QueryService1 {
             final String f1 = field + ".symbol";
             BoolQuery.Builder b1 = new BoolQuery.Builder();
             b1.must(Query.of(q -> q.regexp(r -> r.field(f1).value(regexPattern).caseInsensitive(true))));
-            b1.must(termFilter(CATEGORY_KEYWORD, category));
+            b1.must(categoryFilter(category));
             b1.boost(boost);
             queries.add(Query.of(q -> q.bool(b1.build())));
 
             final String f2 = field + KEYWORD_SUFFIX;
             BoolQuery.Builder b2 = new BoolQuery.Builder();
             b2.must(Query.of(q -> q.regexp(r -> r.field(f2).value(regexPattern).caseInsensitive(true))));
-            b2.must(termFilter(CATEGORY_KEYWORD, category));
+            b2.must(categoryFilter(category));
             b2.boost(boost);
             queries.add(Query.of(q -> q.bool(b2.build())));
         }
@@ -560,7 +544,7 @@ public class QueryService1 {
     private Query buildCategoryMatchQuery(String field, String term, String category, float boost) {
         BoolQuery.Builder b = new BoolQuery.Builder();
         b.must(termFilter(field, term));
-        b.must(Query.of(q -> q.term(t -> t.field(CATEGORY_KEYWORD).value(FieldValue.of(category)).caseInsensitive(true))));
+        b.must(categoryFilter(category));
         b.boost(boost);
         return Query.of(q -> q.bool(b.build()));
     }
@@ -659,17 +643,9 @@ public class QueryService1 {
         return Aggregation.of(a -> a.terms(t -> t.field(field).size(size)));
     }
 
-    /**
-     * Bounded on purpose. "*" is kept because highlights.jsp shows whichever field matched and
-     * there is no list of those to name here, but the defaults around it are not: 5 fragments per
-     * field per hit, at 100 characters each, is a lot of output to build and ship for 1000 rows
-     * when the panel is a "Matched By" hint. One fragment per field says the same thing.
-     */
     public Highlight buildHighlights() {
-        return Highlight.of(h -> h
-                .fields(List.of(NamedValue.of("*", HighlightField.of(f -> f))))
-                .numberOfFragments(1)
-                .fragmentSize(100));
+        return Highlight.of(h -> h.fields(List.of(
+                NamedValue.of("*", HighlightField.of(f -> f)))));
     }
 
     public SearchResponse<Map> getSearchResponseByTermAcc(String term) throws Exception {

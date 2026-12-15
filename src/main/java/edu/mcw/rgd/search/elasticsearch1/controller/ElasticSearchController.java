@@ -93,15 +93,29 @@ public class ElasticSearchController implements Controller {
         String assembly = req.getParameter("assembly");
         searchBean.setAssembly(isBlank(assembly) ? ALL : assembly);
 
-        // Check for redirect
-        String redirectUrl = getRedirectUrl(request, term, searchBean);
+        // Redirects that the term alone settles, before any searching: an RGD id, an rsID, an
+        // ontology accession. These cost a database lookup, not an Elasticsearch query.
+        String redirectUrl = getRedirectUrl(request, term);
         if (redirectUrl != null) {
             response.sendRedirect(redirectUrl);
             return null;
         }
 
+        // Run once, and once only. The single-result redirect needs the hits to decide and the
+        // page needs them to render, and this used to be two searches for the same thing - the
+        // redirect check ran its own and then buildSearchModel ran another. That was affordable
+        // while the check was reached only from the summary page's "view all" links; now that
+        // every search is tested for it, it would have doubled the load of the whole site search.
+        SearchResponse<java.util.Map> searchResponse = service.getSearchResponse(request, term, searchBean);
+
+        String singleResultUrl = getRedirectForSingleResult(searchResponse, request, req, term);
+        if (singleResultUrl != null) {
+            response.sendRedirect(singleResultUrl);
+            return null;
+        }
+
         // Build model
-        ModelMap model = buildSearchModel(request, req, service, term, searchBean);
+        ModelMap model = buildSearchModel(request, req, service, term, searchBean, searchResponse);
 
         // Determine view
         return new ModelAndView(selectView(req, searchBean), "model", model);
@@ -214,7 +228,8 @@ public class ElasticSearchController implements Controller {
     }
 
     private ModelMap buildSearchModel(HttpServletRequest request, HttpRequestFacade req,
-                                       SearchService service, String term, SearchBean searchBean) throws Exception {
+                                       SearchService service, String term, SearchBean searchBean,
+                                       SearchResponse<java.util.Map> searchResponse) throws Exception {
         ModelMap model = new ModelMap();
         boolean shouldLog = "true".equals(req.getParameter("log"));
         int postCount = parseIntOrDefault(req.getParameter("postCount"), 0) + 1;
@@ -223,18 +238,12 @@ public class ElasticSearchController implements Controller {
         String sp1 = (postCount <= 1) ? searchBean.getSpecies() : req.getParameter("sp1");
 
         int pageSize = (searchBean.getSize() > 0) ? searchBean.getSize() : DEFAULT_PAGE_SIZE;
-        SearchResponse<java.util.Map> searchResponse = service.getSearchResponse(request, term, searchBean);
 
-        // totalPages is what the pager counts to, so it is the reachable count - Elasticsearch will
-        // not serve a page past max_result_window. allPages is what the hits would fill if it would,
-        // and the two differing is what actions.jsp reports to the user.
         int totalPages = 0;
-        int allPages = 0;
         if (searchResponse != null) {
             TotalHits hits = searchResponse.hits().total();
             long hitCount = (hits != null) ? hits.value() : 0L;
-            allPages = SearchService.pageCount(hitCount, pageSize);
-            totalPages = SearchService.reachablePageCount(hitCount, pageSize);
+            totalPages = (int) ((hitCount + pageSize - 1) / pageSize);
             model.putAll(service.getResultsMap(searchResponse, term));
 
             if (shouldLog) {
@@ -253,8 +262,6 @@ public class ElasticSearchController implements Controller {
         model.addAttribute("mapKey", getMapKey(searchBean.getAssembly(), species));
         model.addAttribute("defaultAssembly", searchBean.getAssembly());
         model.addAttribute("totalPages", totalPages);
-        model.addAttribute("allPages", allPages);
-        model.addAttribute("maxResultWindow", SearchService.MAX_RESULT_WINDOW);
         model.addAttribute("postCount", postCount);
         model.addAttribute("cat1", cat1);
         model.addAttribute("sp1", sp1);
@@ -310,7 +317,12 @@ public class ElasticSearchController implements Controller {
         }
     }
 
-    public String getRedirectUrl(HttpServletRequest request, String term, SearchBean searchBean) {
+    /**
+     * The report page a term goes straight to without searching at all: an RGD id, an rsID or an
+     * ontology accession is an identifier, not a query. Null when the term is not one of those, and
+     * the search runs - see getRedirectForSingleResult() for the redirect that needs the hits.
+     */
+    public String getRedirectUrl(HttpServletRequest request, String term) {
         try {
             // Check for RGD ID (numeric term)
             if (term.matches("\\d+")) {
@@ -327,10 +339,10 @@ public class ElasticSearchController implements Controller {
                 return getRedirectForOntologyTerm(term);
             }
 
-            // Handle single result redirect
-            if (searchBean.isRedirect()) {
-                return getRedirectForSingleResult(request, term, searchBean);
-            }
+            // The single-result redirect used to be here, behind searchBean.isRedirect(). It now
+            // runs after the search in handleRequest, because it needs the hits to decide and
+            // doing it here meant searching twice for them. SearchBean.isRedirect() is left alone:
+            // PhenominerSearchController reads it for its own purposes.
 
         } catch (Exception e) {
             logger.log(Level.WARNING, "Error getting redirect URL for term: " + term, e);
@@ -406,40 +418,75 @@ public class ElasticSearchController implements Controller {
         return null;
     }
 
-    private String getRedirectForSingleResult(HttpServletRequest request, String term, SearchBean searchBean) throws Exception {
-        SearchService service = new SearchService();
-        SearchResponse<java.util.Map> response = service.getSearchResponse(request, term, searchBean);
+    /**
+     * The report page to go to when a search matched exactly one thing, or null to show the results
+     * page as usual.
+     *
+     * A search that found one record has already answered the question, and a results page listing
+     * that single record only asks the curator to click it. So the hit's own report page is served
+     * instead - which is what the site already did for the "view all" links on the summary page,
+     * the only place that set redirect=true. The parameter no longer gates this; every search is
+     * tested, since a search narrowed to one hit by a category or a facet has arrived at the same
+     * place as one narrowed by the term.
+     *
+     * {@link #buildUrlFromHit} decides whether there is anywhere to go, and returns null when there
+     * is not: it wants an RGD id, an rsID, an expression study or an ontology accession, so a hit
+     * with no report page of its own still lists.
+     */
+    private String getRedirectForSingleResult(SearchResponse<java.util.Map> response,
+                                              HttpServletRequest request, HttpRequestFacade req, String term) {
 
-        if (response != null) {
-            TotalHits hits = response.hits().total();
-            if (hits != null && hits.value() == 1) {
-                return getUrlFromSearchHit(response, request, term);
-            }
+        // A page fragment is fetched by script to drop into the results already on screen. A 302
+        // here would be followed by the fetch and the report page pasted into the middle of the
+        // page, so paging never redirects however few rows it lands on.
+        if ("true".equals(req.getParameter("page"))) {
+            return null;
         }
-        return null;
+
+        if (response == null || response.hits().total() == null || response.hits().total().value() != 1) {
+            return null;
+        }
+        if (response.hits().hits().isEmpty()) {
+            // A total of one with nothing in hits() is what paging past the end looks like.
+            return null;
+        }
+        return getUrlFromSearchHit(response, request, term);
     }
 
     private String buildFullUrl(String path) {
         return path;
     }
+    /**
+     * Where the one hit of a single-result search should send the curator, or null to list it.
+     *
+     * Everything that reads the hit is inside the try. The fields used to be pulled out above it,
+     * so a document without a term_acc threw out of here rather than being caught - which was
+     * survivable while this was reached only from the summary page's "view all" links, and is not
+     * now that it runs on every search that matches one record: an uncaught throw here would turn
+     * a search that had found something into an error page.
+     */
     private String getUrlFromSearchHit(SearchResponse<java.util.Map> response, HttpServletRequest request, String term) {
         TotalHits totalHits = response.hits().total();
         logResults(term, request.getParameter("category"), totalHits != null ? totalHits.value() : 0L);
 
-        @SuppressWarnings("unchecked")
-        java.util.Map<String, Object> source = (java.util.Map<String, Object>) response.hits().hits().get(0).source();
-        String docId = (String) source.get("term_acc");
-        String category = (String) source.get("category");
-        String species = (String) source.get("species");
-        String rsId = (String) source.get("rsId");
-
         try {
-            String url = buildUrlFromHit(docId, category, species, rsId);
+            @SuppressWarnings("unchecked")
+            java.util.Map<String, Object> source = (java.util.Map<String, Object>) response.hits().hits().get(0).source();
+            if (source == null) {
+                return null;
+            }
+            String url = buildUrlFromHit(asString(source.get("term_acc")), asString(source.get("category")),
+                    asString(source.get("species")), asString(source.get("rsId")));
             return buildFullUrl(url);
         } catch (Exception e) {
             logger.log(Level.WARNING, "Error building URL from search hit", e);
             return null;
         }
+    }
+
+    /** a document field as text, whatever the index stored it as */
+    private String asString(Object value) {
+        return value == null ? null : value.toString();
     }
 
     private String buildUrlFromHit(String docId, String category, String species, String rsId) throws Exception {
@@ -451,6 +498,11 @@ public class ElasticSearchController implements Controller {
         // Handle Expression Study
         if ("Expression Study".equalsIgnoreCase(category)) {
             return "/rgdweb/report/expressionStudy/main.html?id=" + docId;
+        }
+
+        // Nothing identifies the hit, so there is no report page to send anyone to: list it.
+        if (docId == null) {
+            return null;
         }
 
         // Handle RGD ID (numeric with more than 2 digits)
