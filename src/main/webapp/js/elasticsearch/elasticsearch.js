@@ -102,7 +102,6 @@ function getParameters() {
 
 }
 function setParameters(){
-    $('#pageNumber').val(currentPage);
     $('#currentPage').text(currentPage);
     $('#totalPages').text(totalPages);
     $('#sortBy').val(sortBy);
@@ -195,7 +194,6 @@ function sortFunction(e, value) {
     $totalPages.text(totalPages);
     $currentPage.text(1);
     currentPage=$currentPage.text();
-    $("#pageNumber").val(1);
    $url="elasticResults.html?category=" + category + "&term=" + term +"&species=" + species + "&currentPage=1"  +"&size=" +pageSize +"&page=true&sortBy="+sortBy+"&assembly="+$assembly +"&"+$filterType+"="+ $type+"&subCat="+$subCat+ "&start="+$start+"&stop="+$stop+"&chr="+$chr +"&match_type="+matchType;
 
     if($objectSearch == "true") {
@@ -244,6 +242,10 @@ function pagesizeFunction(e, id){
     })
 
 }
+// Has to match SearchService.MAX_RESULT_WINDOW, which has to match index.max_result_window on the
+// search index. Page p asks for from=(p-1)*pageSize, so it is served only while p*pageSize fits.
+var MAX_RESULT_WINDOW = 10000;
+
 function getTotalPages(totalHits, pageSize){
     var $totalPages;
     if(totalHits>pageSize){
@@ -257,36 +259,9 @@ function getTotalPages(totalHits, pageSize){
         $totalPages=1;
         pageSize=totalHits;
     }
-    return $totalPages
-}
-function submitFunction(e) {
-    getParameters();
-    currentPage=$('#pageNumber').val();
-   
-    if(currentPage>totalPages){
-        return 0;
-    }else{
-        $currentPage.val(currentPage);
-        $content.html('<div style="margin-left:50%"><i class="fa fa-spinner fa-spin" style="font-size:24px;color:dodgerblue"></i></div>');
-        $url="elasticResults.html?category=" + category + "&term=" + term +"&species=" + species + "&currentPage=" + currentPage  +"&size=" +pageSize +"&page=true&sortBy=" +sortBy+"&assembly="+$assembly+"&"+$filterType+"="+ $type+"&subCat=" +$subCat+ "&start="+$start+"&stop="+$stop+"&chr="+$chr+"&match_type="+matchType;
-        if($objectSearch == "true") {
-            $url = "elasticResults.html?category=" + category + "&term=" + term +"&species=" + species + "&currentPage=" + currentPage  +"&size=" +pageSize +"&page=true&sortBy=" +sortBy+"&"+$filterType+"="+ $type+"&subCat=" +$subCat+ "&start="+$start+"&stop="+$stop+"&chr="+$chr+"&objectSearch=" + $objectSearch + "&assembly=" + encodeURIComponent($objectAssembly)+"&match_type="+matchType;
-        }
-        $.get($url, function (data, status) {
-            $content.html(data);
-            var displayFrom=((currentPage-1)* Number(pageSize) +1);
-            $('#showResultsFrom').text(displayFrom);
-            var displayTo= Number(pageSize) * Number(currentPage);
-            if(totalHits<pageSize || displayTo>totalHits){
-                $('#showResultsTo').text(totalHits);
-            }else{
-                $('#showResultsTo').text(displayTo);
-            }
-
-            setParameters();
-        })
-    }
-
+    // The server clamps the same way before it renders the pager; this keeps the two in step on
+    // the paths that recompute the count in the browser.
+    return Math.min($totalPages, Math.floor(MAX_RESULT_WINDOW / pageSize))
 }
 
 function assemblyClick(category, species, assembly) {

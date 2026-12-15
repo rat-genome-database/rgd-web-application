@@ -12,8 +12,13 @@
 
 
 <script>
-    let link=true;
-    let highlightTerm="${model.term}";
+    // var, not let. This file is re-inserted by every paging call in elasticsearch.js
+    // ($content.html(data)), and jQuery evaluates the scripts it finds in that markup - so these
+    // two lines run again on each page change. A second "let link" in the same global lexical
+    // scope is a SyntaxError ("Identifier 'link' has already been declared") that kills this
+    // script block and the rest of the insertion with it. var redeclaration is simply a reassign.
+    var link=true;
+    var highlightTerm="${model.term}";
 </script>
 <script>
     $(function () {
@@ -49,6 +54,30 @@
         $(".moremaps").click(function () {
             $(this).prev("ul").find("li").toggleClass("showList");
             $(this).text(this.innerHTML.includes("more") ? "See less..." : "See more...");
+        });
+
+        // One pass over the finished table. This used to live in highlights.jsp, which is included
+        // once per row, so it ran once per row over a growing document. Runs on DOM ready for a
+        // full page load, and immediately after insertion for the AJAX paging in elasticsearch.js -
+        // the rows are in the document either way by the time jQuery executes this.
+        $('[data-toggle="popover"]').popover({
+            html: true,
+            content: function () {
+                var content = $(this).attr("data-popover-content");
+                return $(content).children(".popover-body").html();
+            }
+        }).on("focus", function () {
+            $(this).popover("show");
+        }).on("focusout", function () {
+            var _this = this;
+            if (!$(".popover:hover").length) {
+                $(this).popover("hide");
+            } else {
+                $('.popover').mouseleave(function () {
+                    $(_this).popover("hide");
+                    $(this).off('mouseleave');
+                });
+            }
         });
 
     })
