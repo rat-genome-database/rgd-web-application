@@ -85,8 +85,14 @@ public class AutocompleteController implements Controller {
                         .from(0).size(20)
                         .query(q -> q.disMax(d -> d.queries(dqQueries)));
                 if (!categoryF.equalsIgnoreCase("general") && !categoryF.equalsIgnoreCase("reference") && !categoryF.equalsIgnoreCase("ontology")) {
+                    // caseInsensitive because category was lower cased above for the switch, while
+                    // category.keyword is not analyzed and the index spells these "Gene",
+                    // "Variant", "SSLP". Without it this filter matched nothing whatever the
+                    // category, so suggestions for anything but general came back empty.
                     s.postFilter(pf -> pf.bool(b -> b
-                            .filter(f -> f.term(tq -> tq.field("category.keyword").value(FieldValue.of(categoryF))))));
+                            .filter(f -> f.term(tq -> tq.field("category.keyword")
+                                    .value(FieldValue.of(categoryF))
+                                    .caseInsensitive(true)))));
                 }
                 return s;
             }, java.util.Map.class);
